@@ -1,0 +1,5 @@
+{
+  "name": "JacqGame.PlayModeTests",
+  "references": ["JacqGame.Runtime", "Unity.InputSystem"],
+  "optionalUnityReferences": ["TestAssemblies"]
+}

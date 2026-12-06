@@ -1,0 +1,6 @@
+{
+  "name": "JacqGame.Editor",
+  "rootNamespace": "JacqGame.EditorTools",
+  "references": ["JacqGame.Runtime", "Unity.InputSystem", "UnityEditor.TestRunner", "UnityEngine.TestRunner"],
+  "includePlatforms": ["Editor"]
+}
