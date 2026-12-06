@@ -1,0 +1,35 @@
+
+# Cache e arquivos temporários da Unity
+[Jj]acqGame/[Ll]ibrary/
+[Jj]acqGame/[Tt]emp/
+[Jj]acqGame/[Oo]bj/
+[Jj]acqGame/[Ll]ogs/
+[Jj]acqGame/[Uu]ser[Ss]ettings/
+[Jj]acqGame/[Bb]uild/
+[Jj]acqGame/[Bb]uilds/
+[Jj]acqGame/[Mm]emoryCaptures/
+[Jj]acqGame/[Rr]ecordings/
+
+# Arquivos gerados pelas IDEs
+.vs/
+.idea/
+*.csproj
+*.sln
+*.slnx
+*.user
+*.userprefs
+*.pidb
+*.booproj
+*.suo
+*.tmp
+*.log
+*.pdb
+
+# Executáveis e pacotes
+*.apk
+*.aab
+*.unitypackage
+
+# Arquivos do sistema
+.DS_Store
+Thumbs.db
