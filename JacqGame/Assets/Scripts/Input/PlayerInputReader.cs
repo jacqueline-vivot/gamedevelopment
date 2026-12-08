@@ -32,6 +32,7 @@ namespace JacqGame.Input
             runtimeActions = Instantiate(actions);
             move = runtimeActions.FindAction("Player/Move", true);
             sprint = runtimeActions.FindAction("Player/Sprint", true);
+            sprint.AddBinding("<Keyboard>/rightShift");
             jump = runtimeActions.FindAction("Player/Jump", true);
             jump.performed += OnJump;
             move.Enable();

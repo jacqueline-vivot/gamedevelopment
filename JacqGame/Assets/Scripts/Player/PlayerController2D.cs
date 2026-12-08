@@ -32,9 +32,34 @@ namespace JacqGame.Player
         private PlayerInputReader input;
         private double lastGroundedAt = double.NegativeInfinity;
         private bool climbRequiresRelease;
+        private double externalMotionUntil;
+        public float PreviousFeetY { get; private set; }
+
+        public void ApplyKnockback(Vector2 velocity, float controlLockSeconds)
+        {
+            ResetMotion();
+            climbRequiresRelease = true;
+            body.linearVelocity = velocity;
+            externalMotionUntil = Time.timeAsDouble + Mathf.Max(Time.fixedDeltaTime, controlLockSeconds);
+        }
+
+        public void Bounce(float verticalSpeed)
+        {
+            ApplyKnockback(new Vector2(body.linearVelocity.x, verticalSpeed), 0.06f);
+            Jumped?.Invoke();
+        }
 
         public bool IsGrounded { get; private set; }
         public bool IsClimbing { get; private set; }
+        public event System.Action Jumped;
+        public bool IsRunning => input != null && input.SprintHeld && Mathf.Abs(body.linearVelocity.x) > 0.1f;
+
+        public void Teleport(Vector2 position)
+        {
+            ResetMotion();
+            body.position = position;
+            transform.position = new Vector3(position.x, position.y, transform.position.z);
+        }
 
         private void Awake()
         {
@@ -47,11 +72,15 @@ namespace JacqGame.Player
 
         private void FixedUpdate()
         {
+            PreviousFeetY = bodyCollider.bounds.min.y;
             if (!input.isActiveAndEnabled)
             {
                 ResetMotion();
                 return;
             }
+
+            // Do not overwrite the impact velocity with input on the next physics tick.
+            if (Time.timeAsDouble < externalMotionUntil) return;
 
             Vector2 movement = input.Move;
             IsGrounded = CheckGround();
@@ -84,6 +113,7 @@ namespace JacqGame.Player
                 body.gravityScale = gravityScale;
                 body.linearVelocity = new Vector2(body.linearVelocity.x, 0f);
                 body.AddForce(Vector2.up * jumpImpulse, ForceMode2D.Impulse);
+                Jumped?.Invoke();
             }
         }
 
@@ -124,6 +154,7 @@ namespace JacqGame.Player
         {
             IsGrounded = IsClimbing = false;
             climbRequiresRelease = false;
+            externalMotionUntil = 0;
             lastGroundedAt = double.NegativeInfinity;
             if (input != null)
                 input.ClearJump();

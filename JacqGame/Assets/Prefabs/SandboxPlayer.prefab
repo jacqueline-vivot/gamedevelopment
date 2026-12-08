@@ -13,6 +13,9 @@ GameObject:
   - component: {fileID: 3894665242319561781}
   - component: {fileID: 7146848254440309299}
   - component: {fileID: 9105602783577517966}
+  - component: {fileID: 1241378690280971308}
+  - component: {fileID: 3718773029070175809}
+  - component: {fileID: 3847265049134341905}
   m_Layer: 0
   m_Name: SandboxPlayer
   m_TagString: Untagged
@@ -110,7 +113,7 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 678fa48862e94dbebb3bb2aee0c3333c, type: 3}
-  m_Name: 
+  m_Name:
   m_EditorClassIdentifier: Assembly-CSharp::JacqGame.Input.PlayerInputReader
   actions: {fileID: -944628639613478452, guid: 2bcd2660ca9b64942af0de543d8d7100, type: 3}
 --- !u!114 &9105602783577517966
@@ -123,7 +126,7 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 6b3979f990604aa5aab4b8683005e191, type: 3}
-  m_Name: 
+  m_Name:
   m_EditorClassIdentifier: Assembly-CSharp::JacqGame.Player.PlayerController2D
   walkSpeed: 5
   runSpeed: 8
@@ -137,6 +140,60 @@ MonoBehaviour:
     m_Bits: 4294967291
   groundCheckDistance: 0.06
   minimumGroundNormalY: 0.65
+--- !u!114 &1241378690280971308
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 933676607544070019}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ccbee507ef89b024184b65b45e4dac2c, type: 3}
+  m_Name:
+  m_EditorClassIdentifier: JacqGame.Runtime::JacqGame.Health.PlayerLifeController
+  invulnerabilitySeconds: 1.5
+  onDamage:
+    m_PersistentCalls:
+      m_Calls: []
+  onDeath:
+    m_PersistentCalls:
+      m_Calls: []
+--- !u!114 &3718773029070175809
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 933676607544070019}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: b2c3e2c11f9213c468315d01b8922ee3, type: 3}
+  m_Name:
+  m_EditorClassIdentifier: JacqGame.Runtime::JacqGame.Player.PlayerAnimationPresenter
+  animator: {fileID: 3847265049134341905}
+--- !u!95 &3847265049134341905
+Animator:
+  serializedVersion: 7
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 933676607544070019}
+  m_Enabled: 1
+  m_Avatar: {fileID: 0}
+  m_Controller: {fileID: 9100000, guid: 85544a14d0e87224fb42afdf5ff567ca, type: 2}
+  m_CullingMode: 0
+  m_UpdateMode: 0
+  m_ApplyRootMotion: 0
+  m_LinearVelocityBlending: 0
+  m_StabilizeFeet: 0
+  m_AnimatePhysics: 0
+  m_WarningMessage:
+  m_HasTransformHierarchy: 1
+  m_AllowConstantClipSamplingOptimization: 1
+  m_KeepAnimatorStateOnDisable: 0
+  m_WriteDefaultValuesOnDisable: 0
 --- !u!1 &7092878882320410919
 GameObject:
   m_ObjectHideFlags: 0

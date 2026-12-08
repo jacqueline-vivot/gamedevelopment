@@ -1,5 +1,383 @@
 # Planejamento de desenvolvimento
 
+## Estado atual: vidas, dano e combate (06/12/2026)
+
+Esta seção substitui as regras de dano e posições de teste do histórico abaixo.
+AGENTS.md, REQUIREMENTS.md e DEVELOPMENT.md foram lidos antes de iniciar. Branch
+confirmada: `luan`. A árvore já continha a implementação da etapa anterior, ainda
+sem commit; essas alterações foram preservadas e ampliadas. Não foram alteradas
+dependências nem executados commit, push, merge, reset ou rebase.
+
+### Implementação e regras atuais
+
+- `GameSession` continua sendo a única dona das vidas. O padrão é **3**; em
+  `LevelFlowController > Starting Lives`, configurar também o máximo recuperável.
+  `Heal` só atua durante Playing e limita a cura ao máximo, sem ressuscitar depois
+  de Game Over. Pontuação de inimigos usa a contagem já existente, sem criar outro
+  sistema de pontos.
+- `HUDPresenter` cria um coração para cada vida máxima (três por padrão), com
+  corações cheios/vazios. `HeartGraphic` desenha a geometria diretamente na UI,
+  sem depender de fonte, imagem externa ou pacote novo. O evento Changed atualiza
+  os corações na própria chamada de dano/cura; pontos e itens continuam no HUD.
+- `PlayerLifeController`: dano de contato perde uma vida **sem teletransportar**.
+  Aplica velocidade de knockback horizontal contrária à origem do impacto e para
+  cima; o motor respeita essa velocidade durante um bloqueio de controle de
+  0,25 s. Padrão de velocidade: X=6/Y=5. Valores editáveis no Inspector.
+- Invulnerabilidade padrão de **1,5 s**, configurável, com frequência de piscar
+  também configurável. Contato contínuo não drena vidas a cada frame. O tempo de
+  proteção é o tempo do jogo, portanto pausa congela sua duração.
+- **Morte** agora só dispara quando as vidas chegam a zero. Dano normal usa o som
+  de dano; Game Over também dispara o evento/som de morte. A configuração de
+  telas, input e física continua sendo responsabilidade do fluxo já existente.
+- `DamageSource2D > Return To Checkpoint`: desligado para obstáculos, ligado na
+  faixa de vazio. Cair no vazio perde uma vida e retorna ao checkpoint/início,
+  zerando velocidade e reposicionando a câmera. Se o jogador cair durante a
+  proteção de um dano anterior, retorna à segurança **sem cobrar outra vida pelo
+  mesmo impacto**. A proteção não impede o retorno, evitando escapar da faixa de
+  vazio. Itens e pontuação da tentativa continuam preservados no respawn.
+- `Collectible2D` foi ampliado com `Healing Lives`: zero mantém o comportamento de
+  pontuação anterior; positivo faz cura. O coletável permanece na cena quando as
+  vidas estão cheias, pode curar durante invulnerabilidade, consome uma única vez
+  e mantém os eventos/flash/som existentes. Os exemplos de cura concedem 1 vida,
+  0 pontos e 0 itens; não há uma segunda implementação de pickup.
+- `EnemyContact2D`: contato comum a todos os inimigos; decide pisão pela velocidade
+  descendente, posição dos pés no passo de física anterior e sobreposição por
+  cima. Contatos laterais/inferiores causam dano. `Can Be Stomped`, tolerância do
+  topo, velocidade mínima de queda, pontos e impulso do rebote são configuráveis.
+  Padrão: 200 pontos, rebote vertical de 8 unidades/s. Marca derrota antes dos
+  eventos, desliga hitbox/visuais e movimento, impedindo pontuação duplicada.
+- **Estático:** prefab com Rigidbody2D cinemático e EnemyContact2D, sem componente
+  de locomoção. **Patrulheiro:** reaproveita PatrolEnemy2D e seus dois pontos;
+  retorna ao chegar a eles ou encontrar parede/borda. **Perseguidor:** detecta
+  jogador pelo raio (4), perde alvo fora do raio maior (6), retorna à posição
+  inicial e volta a detectar após chegar. Velocidade, distâncias, máscaras e
+  Animator opcionais ficam no Inspector; raios aparecem nos Gizmos de seleção.
+- `EnemyGroundMovement2D` concentra deslocamento horizontal e sensores usados
+  por patrulha/perseguição. Os sensores consideram terreno sólido estático,
+  ignorando triggers, jogador e outros corpos móveis. Esta base é para
+  **plataformas horizontais**: não pula, não navega em torno de paredes nem sobe
+  escadas. Se o retorno estiver bloqueado, o perseguidor para com segurança.
+- `GameAudio` reaproveita os WAVs existentes: cura usa coleta; derrota do inimigo
+  usa o tom de coleta e o rebote usa pulo. Volumes continuam centralizados. Não
+  foram adicionados assets externos nem escolhidos sons/arte definitivos.
+
+### Sandbox e personalização pelo Inspector
+
+1. Abrir `JacqGame/` na Unity **6000.5.8f1** e aguardar importação/compilação.
+2. Abrir `Assets/Scenes/Sandbox/Sandbox.unity`, ou usar **JacqGame > Sandbox >
+   Create or Open**. A ampliação é aditiva e não duplica objetos em chamadas
+   seguintes. A cena entregue já está salva/configurada, com `Combat Examples`.
+3. Entrar em Play e clicar **Iniciar nova partida**. Na Game View usar Fit/1x se
+   o zoom cortar a interface. Observar os três corações no alto à esquerda.
+4. Encostar lateralmente no estático **magenta em X=-7**, patrulheiro **laranja
+   entre X=13–18** ou perseguidor **vermelho em X=27**. Conferir perda de um coração,
+   empurrão para longe, piscar e proteção. Repetir contato somente após 1,5 s.
+5. Pular e descer sobre a cabeça de cada um: deve desaparecer, conceder 200 pontos
+   uma única vez e impulsionar o jogador. Tentar contato por baixo/lado: deve
+   causar dano. Para testar inimigo resistente, desligar `Can Be Stomped` antes
+   de Play. O corpo usa BoxCollider2D com **Is Trigger** e Rigidbody2D cinemático.
+6. Pegar as **cruzes verdes em X=-4 e X=22** com vida faltando. Recuperam um coração;
+   com vidas cheias permanecem disponíveis. Losangos cinza continuam pontuando.
+7. Ativar o checkpoint **azul em X=7,5**. Cair no vão **X=9–12**, sobre a zona em
+   Y=-4: conferir perda de uma vida e retorno ao checkpoint. Testar também cair
+   logo após sofrer dano; o retorno acontece mesmo protegido, sem perda extra.
+8. Aproximar-se do perseguidor em X=27, mover-se para fora do raio maior e observar
+   retorno ao início. Terreno de teste foi estendido até X=35. A saída de vitória
+   foi movida de X=19 para **X=33** para permitir testar a perseguição antes dela.
+9. Para testar sensores de patrulha na cena, temporariamente colocar um
+   BoxCollider2D sólido no caminho ou mover o ponto direito para além da borda
+   do terreno. O inimigo deve inverter antes do obstáculo/vazio. Os testes
+   automatizados fazem ambas as configurações em uma arena isolada.
+10. Gastar todas as vidas, respeitando os intervalos: verificar Game Over e Nova
+    Partida restaurando três corações, inimigos e coletáveis. Testar ESC/Continuar,
+    Reiniciar Fase e o checkpoint com dano/cura. Reinício restaura a cena e mantém
+    vidas restantes, como antes; Nova Partida restaura vidas e zera totais.
+
+Para Jacqueline montar novos exemplos, arrastar os prefabs abaixo. Para patrulha,
+ajustar **Left Point/Right Point em coordenadas do mundo**, na mesma altura do
+corpo; são pontos absolutos e não offsets do prefab. Ajustar máscara Terrain
+Layers e profundidade/antecipação dos sensores conforme o terreno. Usar somente
+um comportamento de movimento por inimigo. Para perseguição, Home Position é
+capturada da posição inicial ao entrar em Play; não exige referência ao jogador.
+
+Novos coletáveis/inimigos devem ser incluídos nos arrays **Collectibles/Enemies**
+do GameAudio da fase para conectar os sons. Não há código a editar; GameAudio,
+clips, volumes e UnityEvents de coleta/derrota são atribuíveis no Inspector.
+Os exemplos da Sandbox já possuem essas referências. Nos prefabs de cura,
+configurar Healing Lives e deixar Points/Item Count em zero quando não houver
+recompensa adicional. Em obstáculos de contato, manter Return To Checkpoint
+desligado; em zonas de vazio, ligar e garantir que cubram a área de queda.
+
+### Arquivos desta etapa
+
+Relativos a `JacqGame/Assets/`, exceto DEVELOPMENT.md. Preservados os caminhos e
+GUIDs de todos os assets anteriores; assets novos recebem `.meta` da Unity.
+
+| Situação | Arquivos |
+| --- | --- |
+| Scripts novos | `Scripts/Player/EnemyContact2D.cs`, `EnemyGroundMovement2D.cs`, `ChaseEnemy2D.cs`; `Scripts/UI/HeartGraphic.cs`; `Scripts/Editor/SandboxCombatBuilder.cs` |
+| Scripts ampliados | `Scripts/Core/GameSession.cs`, `GameAudio.cs`; `Scripts/Health/PlayerLifeController.cs`, `DamageSource2D.cs`; `Scripts/Player/PlayerController2D.cs`, `PatrolEnemy2D.cs`; `Scripts/Collectibles/Collectible2D.cs`; `Scripts/UI/HUDPresenter.cs`, `SessionUI.cs`; `Scripts/Editor/SandboxSystemsBuilder.cs` |
+| Testes | Novo `Tests/PlayMode/CombatTests.cs`; atualizado `Tests/PlayMode/SandboxSystemsTests.cs` |
+| Prefabs novos | `Prefabs/SandboxStaticEnemy.prefab`, `SandboxChaseEnemy.prefab`, `SandboxHealingCollectible.prefab` |
+| Assets atualizados | `Prefabs/SandboxEnemy.prefab` (migração de DamageSource para contato único); `Scenes/Sandbox/Sandbox.unity` |
+| Documentação | `DEVELOPMENT.md` |
+
+### Validação: Play Mode
+
+Primeira execução da suíte completa na Unity 6000.5.8f1: **23 aprovados, 0 falhas, 0
+ignorados**, término em **06/12/2026 às 17:13:20 (America/Sao_Paulo)**, duração
+20,70 s. Arquivo real: `JacqGame/Logs/SandboxPlayModeResults.xml` (ignorado).
+
+A inspeção visual posterior revelou falta de CanvasRenderer explícito no
+componente customizado de coração. Foi corrigido o requisito do componente e o
+caminho de geração da malha; o HUD foi ancorado ao topo da tela para não cortar
+ícones em Game Views baixas/largas e passou a desenhar sobre o painel de menu.
+O teste de HUD agora força atualização de Canvas e verifica geometria, culling
+e os quatro cantos de cada ícone dentro da tela, além dos estados cheio/vazio.
+Reexecução final após recompilar os assemblies atualizados: **23 aprovados, 0
+falhas, 0 ignorados**, término em **06/12/2026 às 17:23:33 (America/Sao_Paulo)**,
+duração 20,65 s. Três corações completos foram inspecionados visualmente em Play
+Mode após a correção; Play foi encerrado ao final. A atualização por dano/cura e
+a geometria/posição de tela foram confirmadas pela suíte final.
+
+- Sete testes anteriores de movimento/input/câmera suave foram reexecutados.
+- Seis de integração da cena: fluxo, pausa/volumes, coleta/respawn/reinício,
+  checkpoint/Game Over, vitória e câmera/patrulha; acrescentada atualização
+  síncrona dos corações por dano/cura e reprodução pelo serviço de áudio existente.
+- Dez novos de combate: knockback lateral e contato contínuo protegido;
+  duração real de 1,5 s, piscar, expiração e novo dano; cura/full health/limite;
+  vazio, checkpoint, queda protegido, morte e bloqueio de cura no Game Over;
+  pisão, rebote e pontuação única; resistência configurável; contato inferior;
+  reversão em paredes; reversão antes de bordas; perseguição, perda do alvo e
+  retorno. Usam prefabs reais e física em arena isolada, sem editar assets.
+
+Repetir em **JacqGame > Sandbox > Run All Play Mode Tests** ou na assembly
+JacqGame.PlayModeTests do Test Runner. A suíte foi atualizada para a regra atual:
+o teste de respawn dispara vazio, pois dano de contato agora mantém a posição.
+
+### Validação: build Windows x64
+
+Executado novamente depois da correção visual do HUD e da suíte final:
+**Succeeded, 0 erros, 0 avisos**, resumo atualizado em **06/12/2026 às 17:24:31
+(America/Sao_Paulo)**, em `JacqGame/Logs/SandboxBuildResult.txt`. Executável:
+`JacqGame/Builds/Sandbox/JacqGame.exe`, Development Build Windows x64. O primeiro
+build desta etapa também passou, mas foi substituído pelo build com HUD corrigido.
+
+Repetir em **JacqGame > Sandbox > Build Windows Smoke Test**. Os arquivos de build
+e logs são ignorados pelo Git. Não foi executada uma partida completa neste
+executável final; a validação de física/combate ocorreu nos testes de Play Mode.
+
+Conferência final: 80 GUIDs únicos, nenhum asset sem `.meta`, nenhum `.meta`
+preexistente alterado ou excluído. `git diff --check` sem erros depois de
+normalizar espaços de valores YAML vazios produzidos pela Unity. Os quatro
+arquivos de Settings reserializados automaticamente pelo build foram restaurados
+ao conteúdo capturado antes desta etapa, preservando a configuração anterior.
+Nenhuma alteração em Packages. Branch continua `luan`.
+
+### Limites da validação
+
+Não confundir simulação de teclado/teste de AudioSource com validação física de
+gamepad ou escuta dos sons. O percurso completo com teclado físico, diferentes
+taxas de frames e teste jogado do executável atualizado continuam verificações
+manuais. Plataformas móveis, rampas e navegação dos inimigos fora de superfícies
+horizontais não são atendidas por este motor básico. Arte e animações definitivas
+continuam em aberto.
+
+## Histórico: infraestrutura integrada da Sandbox (06/12/2026)
+
+Esta seção substitui as limitações da primeira etapa descritas no histórico abaixo.
+Trabalho exclusivamente na branch `luan`, a partir de árvore limpa. AGENTS.md,
+REQUIREMENTS.md e este planejamento foram lidos antes da implementação. Nenhum
+commit, push, merge, reset, rebase ou mudança de dependência foi realizado.
+
+### Sistemas e decisões implementadas
+
+- Movimento existente preservado: Rigidbody2D, cast de chão, coyote time, jump
+  buffer e escalada por área. Adicionado Shift direito na cópia de runtime das
+  ações, evento de pulo e API de teleporte que limpa velocidade, pulo pendente,
+  coyote time e escalada. O asset Input Actions original não foi modificado.
+- Câmera: limites retangulares configuráveis por fase, considerando altura
+  ortográfica e proporção da tela. Se o viewport for maior que o limite, o eixo
+  fica centralizado. Snap no respawn e no início; acompanhamento suave preservado.
+- `GameSession`: vidas, pontos, itens, estado e totais consolidados. Uma instância
+  criada pelo fluxo sobrevive às transições; a composição da próxima cena a
+  reutiliza, sem referência estática. Sem gravação em disco.
+- Cada dano aceito equivale a uma morte e perde uma vida. Havendo vidas, o jogador
+  reaparece imediatamente no checkpoint (ou início), com invulnerabilidade de
+  1,5 s e piscar provisório. Zero vidas bloqueia física/input e mostra Game Over.
+  Não há HP adicional nem contagem de mortes no HUD. Eventos de dano e morte são
+  distintos, embora ambos ocorram no mesmo dano nesta regra.
+- Checkpoints alteram o ponto de respawn. **Respawn mantém os itens/pontos da
+  tentativa e os objetos coletados desativados**; reiniciar fase recarrega a cena,
+  descarta somente os pontos/itens dessa fase e restaura seus coletáveis/checkpoint,
+  preservando vidas restantes e totais das fases já concluídas. Essa decisão
+  substitui a proposta histórica de recarregar a fase inteira a cada morte.
+- Coletáveis configuram pontos e quantidade, consomem uma vez e emitem evento
+  C# com posição e UnityEvent no Inspector. Flash geométrico de 0,25 s e tom de coleta.
+- Fluxo de fases: sequência ordenada de caminhos de cenas no Inspector, recarga,
+  próxima fase e vitória na última. O mesmo componente deve existir nas futuras
+  3 a 5 fases, com a mesma sequência; somente a Sandbox existe nesta entrega.
+  Não foram criadas fases definitivas. A saída atual não exige todos os itens.
+- HUD por evento mostra vidas, pontos e itens totais. Menu inicial sobre a Sandbox,
+  pausa via ESC/Gamepad Start, continuar, reiniciar fase, voltar ao menu, nova
+  partida após vitória/derrota e botões para volumes. uGUI e
+  InputSystemUIInputModule usam dependências já existentes; Canvas, HUD e
+  EventSystem são compostos em runtime. Pausa bloqueia física/input do jogador,
+  congela tempo e limpa input, mantendo a UI responsiva e seleção inicial.
+- Áudio: serviços separados de música em loop e efeitos, clips configuráveis,
+  volumes independentes e eventos de pulo/dano/coleta/morte. Quatro WAVs de tons
+  sintéticos gerados localmente pelo Editor, sem assets externos. Nenhuma música
+  ou trilha definitiva foi escolhida; o slot Music está vazio.
+- Animator: controllers neutros com estado Placeholder sem clips; presenter do
+  jogador atualiza `Speed`, `VerticalSpeed`, `Grounded`, `Running`, `Climbing` e
+  triggers `Jump`, `Damage`, `Death`. Inimigo atualiza `Speed`. A infraestrutura
+  está conectada, mas **não há animações artísticas nem clips de movimento**.
+- Inimigo geométrico: Rigidbody2D cinemático, patrulha entre dois pontos
+  configuráveis e dano por contato, sem combate ou outras mecânicas.
+
+### Arquivos desta ampliação
+
+Todos os caminhos abaixo são relativos a `JacqGame/Assets/`, salvo indicação.
+Assets novos possuem `.meta` gerado pela Unity; `.meta` preexistentes preservados.
+
+| Tipo | Arquivos |
+| --- | --- |
+| Scripts novos — sessão/áudio | `Scripts/Core/GameSession.cs`, `Scripts/Core/GameAudio.cs` |
+| Scripts novos — dano | `Scripts/Health/PlayerLifeController.cs`, `Scripts/Health/DamageSource2D.cs` |
+| Scripts novos — coleta | `Scripts/Collectibles/Collectible2D.cs`, `Scripts/Collectibles/CollectionFeedback.cs` |
+| Scripts novos — fases | `Scripts/Levels/LevelFlowController.cs`, `Scripts/Levels/Checkpoint2D.cs`, `Scripts/Levels/LevelExit2D.cs` |
+| Scripts novos — apresentação/inimigo | `Scripts/Player/PlayerAnimationPresenter.cs`, `Scripts/Player/PatrolEnemy2D.cs` |
+| Scripts novos — UI | `Scripts/UI/HUDPresenter.cs`, `Scripts/UI/SessionUI.cs` |
+| Editor novo | `Scripts/Editor/SandboxSystemsBuilder.cs` |
+| Testes novos | `Tests/PlayMode/SandboxSystemsTests.cs` |
+| Scripts modificados | `Scripts/Input/PlayerInputReader.cs`, `Scripts/Player/PlayerController2D.cs`, `Scripts/Camera/CameraFollow2D.cs`, `Scripts/Editor/SandboxSceneBuilder.cs`, `Scripts/Editor/SandboxTestRunner.cs` |
+| Assemblies modificadas | `Scripts/JacqGame.Runtime.asmdef`, `Tests/PlayMode/JacqGame.PlayModeTests.asmdef` (referência à uGUI instalada) |
+| Assets modificados | `Scenes/Sandbox/Sandbox.unity`, `Prefabs/SandboxPlayer.prefab` |
+| Prefabs novos | `Prefabs/SandboxCheckpoint.prefab`, `Prefabs/SandboxCollectible.prefab`, `Prefabs/SandboxEnemy.prefab`, `Prefabs/SandboxHazard.prefab` |
+| Animator Controllers novos | `Animations/SandboxPlayer.controller`, `Animations/SandboxEnemy.controller` |
+| Áudio novo | `Audio/SFX/SandboxJump.wav`, `SandboxDamage.wav`, `SandboxCollect.wav`, `SandboxDeath.wav` |
+| Fora de Assets | `JacqGame/ProjectSettings/EditorBuildSettings.asset` e `DEVELOPMENT.md` |
+
+### Execução detalhada da Sandbox
+
+1. Abrir a pasta `JacqGame/` na **Unity 6000.5.8f1**. Aguardar importação e
+   compilação. Não atualizar dependências para rodar a cena.
+2. Abrir `Assets/Scenes/Sandbox/Sandbox.unity`. Alternativa:
+   **JacqGame > Sandbox > Create or Open**. O gerador amplia a cena básica uma vez;
+   chamadas posteriores abrem/validam sem duplicar objetos. Ele não reconstrói
+   alterações manuais numa cena já ampliada. O prefab do jogador é atualizado
+   no próprio caminho, mantendo GUID e metadados.
+3. Verificar `Sandbox Systems` na Hierarchy: LevelFlowController, GameAudio,
+   SessionUI, ponto inicial e objetos de teste. HUD e menus aparecem somente em
+   Play, pois são criados por SessionUI. Nenhuma referência manual é necessária
+   na Sandbox entregue. Todos os objetos usam layers padrão.
+4. Entrar em **Play**, clicar na Game View e escolher **Iniciar nova partida**.
+   O menu inicial mantém a simulação parada. A Sandbox foi colocada como primeira
+   cena habilitada em Build Profiles; SampleScene foi mantida como outra entrada.
+5. Usar A/D ou setas horizontais para andar, Shift esquerdo/direito para correr,
+   Espaço para pular. Na área vertical em X=6, W/S ou setas verticais escalam;
+   soltar o eixo mantém altura e sair lateralmente restaura gravidade. Espaço
+   solta a escada; soltar o eixo vertical é necessário para reanexar após pular.
+6. Coletar os cinco losangos (100 pontos/1 item cada): próximos de (-2;0,9),
+   (-1;2,1), (2,5;3,7), (8;5) e (16;2). Observar HUD, flash e tom sintético.
+7. Tocar o retângulo de dano em X=3,7, cair no vão ou tocar o inimigo que patrulha
+   X=13 a X=18. Conferir perda de uma vida, retorno e invulnerabilidade. A faixa
+   em Y=-4 captura quedas. O checkpoint em X=7,5 fica claro ao ativar; a partir
+   dele, o retorno ocorre acima desse ponto. Nova partida começa com três vidas.
+8. Pressionar ESC: testar Continuar, Reiniciar fase, Menu inicial e volumes.
+   Navegação usa mouse ou ações UI de teclado/gamepad; ESC também retoma a pausa.
+   Música não toca enquanto não houver clip no slot correspondente. Os volumes
+   são parâmetros do serviço de áudio e permanecem durante recargas e novas
+   partidas na mesma sessão; fechar o jogo restaura os valores do Inspector.
+9. Chegar à faixa de saída em X=19 para exibir vitória. Gastar todas as vidas
+   para Game Over. Testar nova partida nas duas telas; vidas, itens e pontos
+   devem retornar ao estado inicial.
+10. Encerrar Play antes de editar objetos. Para repetir a suíte, usar
+    **JacqGame > Sandbox > Run All Play Mode Tests** ou Test Runner, assembly
+    `JacqGame.PlayModeTests`, PlayMode. O XML é salvo em
+    `JacqGame/Logs/SandboxPlayModeResults.xml`, ignorado pelo Git.
+11. Para repetir o build técnico Windows, usar **JacqGame > Sandbox > Build
+    Windows Smoke Test**. Saída em `JacqGame/Builds/Sandbox/JacqGame.exe` e resumo
+    em `JacqGame/Logs/SandboxBuildResult.txt`, ambos ignorados pelo Git. O menu
+    gera um Development Build com a Sandbox; não é o executável final de entrega.
+    A Game View estava em zoom 2x no Editor: usar Fit/1x para ver toda a interface.
+
+### Configurações manuais para reutilização futura
+
+- Jogador: ajustar velocidades, impulso, gravidade, máscaras e tolerâncias no
+  PlayerController2D; invulnerabilidade no PlayerLifeController. As vidas iniciais
+  são configuradas em LevelFlowController antes de iniciar a sessão.
+- Novas fases: atribuir jogador, Initial Spawn, CameraFollow2D e Camera Bounds ao
+  LevelFlowController; configurar `Level Scenes` com os caminhos completos na
+  mesma ordem em todas as fases e adicioná-las habilitadas ao Build Profiles.
+  A primeira entrada é o início da partida. Não adicionar cenas inexistentes.
+- Triggers de checkpoint: BoxCollider2D com Is Trigger, spawn offset em área
+  segura; DamageSource2D aceita trigger ou colisão sólida. Coletáveis e saída
+  também exigem trigger e contato com o jogador com PlayerLifeController.
+- Ao colocar mais coletáveis numa fase, atribuí-los ao array Collectibles do
+  GameAudio para ouvir coleta. Conectar UnityEvents conforme necessário; a coleta
+  e HUD não dependem de áudio. Nas novas cenas, atribuir Flow e Audio Service
+  no SessionUI, player/life/fontes/clips no GameAudio e desativar Play On Awake
+  nas fontes. Na Sandbox, essas referências já estão preenchidas.
+- Animator: substituir Placeholder por estados/clips próprios quando definidos,
+  mantendo os nomes/tipos dos parâmetros acima ou ajustando o presenter. Não
+  ativar root motion para comandar a física. Ajustar os dois pontos absolutos da
+  patrulha ao instanciar o prefab do inimigo em outra posição/fase.
+- Layers, matriz de colisão, novos sons e música continuam decisões de futuras
+  fases. Não são necessárias mudanças manuais de pacotes ou layers na Sandbox.
+
+### Investigação separada: URP
+
+Reconfirmado nesta ampliação: manifest solicita **17.6.0**; packages-lock, cache
+`com.unity.render-pipelines.universal@73b4c4ff130e/package.json` e o pacote incluído
+em `6000.5.8f1/Editor/Data/Resources/PackageManager/BuiltInPackages/` declaram
+**17.5.0**, com `unity: 6000.5`. A instalação/cache explicam a resolução local,
+mas a intenção de 17.6.0 no manifest permanece divergente. Nenhum arquivo em
+Packages foi alterado. Alinhar versões continua dependente de autorização.
+
+### Verificações desta ampliação
+
+- Compilação de runtime, Editor e testes executada na Unity 6000.5.8f1. Avisos de
+  APIs obsoletas nas buscas de objetos foram corrigidos para as APIs de 6.5.
+- Primeira execução: **12 aprovados, 0 falhas**. Depois, foi adicionada preservação
+  dos volumes entre cenas e uma asserção que verifica esse comportamento.
+  Segunda execução: **12 aprovados, 0 falhas**, XML com término em
+  **06/12/2026 às 16:25:41 (America/Sao_Paulo)**.
+- Os sete testes prévios cobrem input virtual, movimento, corrida, pulos,
+  tolerâncias, escalada e câmera suave. Os cinco novos testes carregam a cena
+  real e cobrem menu/início, pausa por ESC virtual, física desabilitada, botões,
+  volumes e persistência; coleta única, retenção no respawn, reinício da fase;
+  checkpoint, trigger de dano, invulnerabilidade, Game Over e nova partida;
+  trigger de vitória, consolidação única, menu e nova partida; limites da câmera
+  e deslocamento da patrulha. Não comprovam gamepad físico ou fases inexistentes.
+- Inspeção visual em Play Mode: menu inicial, HUD, geometria, jogador e início
+  pelo clique real no botão. A injeção de ESC pelo controle de desktop não abriu
+  a pausa nesta inspeção; o teste com Keyboard virtual do Input System passou.
+  A validação de teclado físico/foco e gamepad permanece necessária. Play foi
+  encerrado após a inspeção.
+- Metadados: 71 GUIDs únicos na inspeção, nenhum asset sem `.meta`; nenhum
+  `.meta` preexistente modificado. `git diff --check` passou após normalizar espaços
+  em valores YAML vazios emitidos pela Unity.
+- Build Windows x64 Development **executado com sucesso, 0 erros e 0 avisos**,
+  registrado em `Logs/SandboxBuildResult.txt`. Saída em
+  `Builds/Sandbox/JacqGame.exe`. Executável aberto: menu, HUD, geometria e início
+  por clique renderizados; foi encerrado após essa verificação. Nenhuma exceção
+  C# encontrada no Player.log inspecionado. Houve diagnóstico do driver DX12
+  `failed to query info queue interface (0x80004002)`, sem impedir a renderização.
+  A injeção de ESC por desktop também não confirmou pausa no executável; não foi
+  declarada validação de teclado físico. O ciclo completo fora do Editor, áudio
+  ouvido, gamepad físico e comparação entre taxas de frames ainda são pendentes.
+- A Unity reserializou assets de URP/volume e PlayerSettings durante o build;
+  esses efeitos automáticos foram restaurados aos arquivos originais. Nenhuma
+  configuração de renderização ou dependência faz parte do diff final.
+- Transição/recarga da Sandbox foi exercitada pelos testes. Progressão entre
+  múltiplas fases distintas permanece sem teste, pois as fases não foram criadas.
+
+O resultado histórico de sete testes abaixo refere-se à etapa anterior.
+A tentativa batch saiu com código 1 antes de compilar; a instância existente foi
+identificada pela UI e usada para gerar/salvar a Sandbox. Nenhum lock foi apagado
+e o Editor do usuário permaneceu aberto.
+
 ## Escopo desta etapa
 
 Infraestrutura técnica reutilizável para um jogo de plataforma 2D em C#, Unity

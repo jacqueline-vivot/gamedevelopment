@@ -32,6 +32,7 @@ namespace JacqGame.EditorTools
             if (File.Exists(ScenePath))
             {
                 EditorSceneManager.OpenScene(ScenePath);
+                SandboxSystemsBuilder.Upgrade();
                 ValidateScene();
                 return;
             }
@@ -99,6 +100,7 @@ namespace JacqGame.EditorTools
 
             // The default Sprite material is unlit: no lighting or art assets are required.
             EditorSceneManager.SaveScene(scene, ScenePath);
+            SandboxSystemsBuilder.Upgrade();
             AssetDatabase.SaveAssets();
             ValidateScene();
             Debug.Log("Sandbox generated and saved at " + ScenePath);

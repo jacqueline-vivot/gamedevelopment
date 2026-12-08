@@ -2,6 +2,7 @@ using System.IO;
 using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEditor.TestTools.TestRunner.Api;
+using UnityEditor.Build.Reporting;
 using UnityEngine;
 
 namespace JacqGame.EditorTools
@@ -10,7 +11,29 @@ namespace JacqGame.EditorTools
     {
         private static TestRunnerApi api;
 
-        [MenuItem("JacqGame/Sandbox/Run Movement Tests")]
+        [MenuItem("JacqGame/Sandbox/Build Windows Smoke Test")]
+        public static void BuildWindows()
+        {
+            if (EditorApplication.isPlayingOrWillChangePlaymode ||
+                !EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo()) return;
+            SandboxSceneBuilder.Generate();
+            Directory.CreateDirectory("Builds/Sandbox");
+            var report = BuildPipeline.BuildPlayer(new BuildPlayerOptions
+            {
+                scenes = new[] { SandboxSceneBuilder.ScenePath },
+                locationPathName = "Builds/Sandbox/JacqGame.exe",
+                target = BuildTarget.StandaloneWindows64,
+                options = BuildOptions.Development
+            });
+            Directory.CreateDirectory("Logs");
+            File.WriteAllText("Logs/SandboxBuildResult.txt",
+                $"{report.summary.result}; errors={report.summary.totalErrors}; warnings={report.summary.totalWarnings}");
+            if (report.summary.result != BuildResult.Succeeded)
+                throw new System.InvalidOperationException("Sandbox Windows build failed; see Console and Logs/SandboxBuildResult.txt.");
+            Debug.Log("Sandbox Windows build succeeded: Builds/Sandbox/JacqGame.exe");
+        }
+
+        [MenuItem("JacqGame/Sandbox/Run All Play Mode Tests")]
         public static void Run()
         {
             if (EditorApplication.isPlayingOrWillChangePlaymode ||

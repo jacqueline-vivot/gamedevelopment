@@ -1,5 +1,5 @@
 {
   "name": "JacqGame.Runtime",
   "rootNamespace": "JacqGame",
-  "references": ["Unity.InputSystem"]
+  "references": ["Unity.InputSystem", "Unity.ugui"]
 }
