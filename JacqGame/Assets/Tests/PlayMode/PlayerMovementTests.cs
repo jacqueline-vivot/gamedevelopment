@@ -88,16 +88,20 @@ namespace JacqGame.Tests
         {
             yield return SetKeys(Key.D);
             Assert.That(body.linearVelocity.x, Is.EqualTo(5f).Within(0.05f));
+            Assert.That(controller.GetComponentInChildren<SpriteRenderer>().sprite.name, Is.EqualTo("Jacq_Walk"));
             yield return SetKeys(Key.D, Key.LeftShift);
             Assert.That(body.linearVelocity.x, Is.EqualTo(8f).Within(0.05f));
+            Assert.That(controller.GetComponentInChildren<SpriteRenderer>().sprite.name, Is.EqualTo("Jacq_Run"));
             yield return SetKeys(Key.A);
             Assert.That(body.linearVelocity.x, Is.EqualTo(-5f).Within(0.05f));
+            Assert.That(controller.GetComponentInChildren<SpriteRenderer>().flipX, Is.True);
             yield return SetKeys(Key.RightArrow);
             Assert.That(body.linearVelocity.x, Is.EqualTo(5f).Within(0.05f));
             yield return SetKeys(Key.LeftArrow);
             Assert.That(body.linearVelocity.x, Is.EqualTo(-5f).Within(0.05f));
             yield return SetKeys();
             Assert.That(body.linearVelocity.x, Is.EqualTo(0f).Within(0.05f));
+            Assert.That(controller.GetComponentInChildren<SpriteRenderer>().sprite.name, Is.EqualTo("Jacq_Idle"));
             body.AddTorque(20f, ForceMode2D.Impulse);
             yield return PhysicsFrames();
             Assert.That(body.rotation, Is.EqualTo(0f).Within(0.01f));
@@ -109,6 +113,7 @@ namespace JacqGame.Tests
             yield return SetKeys(Key.Space);
             Assert.That(body.linearVelocity.y, Is.GreaterThan(0f));
             Assert.That(controller.IsGrounded, Is.False);
+            Assert.That(controller.GetComponentInChildren<SpriteRenderer>().sprite.name, Is.EqualTo("Jacq_Jump"));
             yield return SetKeys();
             float before = body.linearVelocity.y;
             yield return SetKeys(Key.Space);

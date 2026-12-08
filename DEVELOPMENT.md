@@ -1,5 +1,327 @@
 # Planejamento de desenvolvimento
 
+## Poses provisórias da personagem jogável (07/12/2026)
+
+Consultados AGENTS.md, REQUIREMENTS.md e este histórico. Branch `luan` confirmada
+pela leitura de `.git/HEAD`; nenhum comando/operação Git realizado.
+
+### Arte e integração
+
+- Fonte: `Assets/Sprites/Art/Ficha de Personagem_ Jacq, Heroína Boticária.png`,
+  original preservado junto de seu `.meta`. Extraídas as poses pequenas dos
+  painéis **Idle, Walk, Run, Jump e Hurt**, sem usar o retrato grande.
+- Entregues cinco PNGs RGBA em `Assets/Sprites/Art/JacqPlayerPoses/Jacq_*.png`.
+  Canvas comum **256×256**, pés na linha **Y=16** a partir da base, centralização
+  horizontal da silhueta, sem reamostrar/redesenhar os pixels da personagem.
+  A pose Jump continua naturalmente mais baixa por estar com as pernas dobradas.
+- O novo menu `JacqGame > Sandbox > Extract and Apply Player Poses` reproduz os
+  recortes diretamente da ficha: máscara do quadriculado exterior, remoção da
+  sombra cinza na base, filtro de componentes soltos e remoção da linha de
+  velocidade que encostava na pose Run. Não inclui textos, bordas ou efeitos
+  externos da ficha. Detalhes brancos internos, como olhos, são preservados.
+- Importação: **Sprite / Single, Point, Compression None, sem mipmaps,
+  Alpha Is Transparency, PPU 128, pivot customizado (0,5; 0,0625)**.
+- Prefab `SandboxPlayer`: reutilizado o mesmo filho e SpriteRenderer, renomeado
+  de `Temporary Rectangle` para **Character Visual**. Posição local **(0; -0,7; 0)**,
+  escala **(0,95; 0,95; 1)**. Root, Rigidbody2D, CapsuleCollider2D e motor não
+  foram escalados nem substituídos. A cena herda a alteração do prefab.
+- Animator e controller **SandboxPlayer.controller** existentes reutilizados,
+  com cinco clips de pose estática em `Assets/Animations/JacqPlayerPoses/`.
+  Transições sem blend/exit time: Idle parado, Walk em movimento, Run com Shift,
+  Jump no ar e Hurt com prioridade após dano. Não foram inventados frames novos.
+- `PlayerAnimationPresenter` continua enviando os parâmetros existentes;
+  acrescentados referência ao SpriteRenderer, flipX pela direção da entrada e
+  bool Hurt. **Hurt Pose Seconds = 0,35**, ajustável no Inspector. O piscar usa
+  o PlayerLifeController existente, com os mesmos 1,5 s de invulnerabilidade.
+  Ao salvar o prefab, Unity explicitou seus defaults já vigentes de knockback
+  (6; 5), trava 0,25 s e frequência de piscar 12; não houve mudança de valores.
+- Nenhuma alteração na cena Sandbox, enquadramento 6,5/16:9, background, chão,
+  plataformas, mecânicas, inimigos ou dependências. `.meta` preexistentes intactos.
+
+Foi tentada a ferramenta built-in **image_gen** para os recortes, mas os cinco
+rascunhos reinterpretaram detalhes e **não foram usados nos assets finais**.
+O conjunto de prompts pediu, para cada painel IDLE/WALK/RUN/JUMP/HURT, extrair
+somente a personagem com alpha real, preservar pose/cores/detalhes e remover
+quadriculado/texto/borda/sombra/efeitos. O método final copia os pixels da fonte
+com C#/Texture2D; não usa API/CLI de imagem, dependências adicionais ou Python
+para editar imagens. Rascunhos descartados ficaram apenas em Logs, ignorado.
+
+### Validação executada
+
+- **Aba Game em Play Mode / Full HD 1920×1080:** oito verificações com entrada
+  real simulada no Input System e contato com o inimigo estático existente:
+  Idle, Walk (5 u/s), Run (8 u/s), Jump (velocidade vertical positiva), retorno
+  a Idle, Walk para a esquerda/flipX, Hurt e recuperação para Idle.
+- Contato reduziu 3 para 2 vidas, aplicou knockback **(6; 5)**, exibiu Hurt com
+  alpha **0,30** durante o piscar e depois recuperou alpha 1/invulnerabilidade
+  encerrada. Animator e sprite foram verificados em cada etapa, sem forçar
+  estados, dano, teletransportes ou vidas pela ferramenta de inspeção.
+- Registro: `JacqGame/Logs/PlayerPoseWalkthrough.txt`: **8/8 verificações**.
+  As primeiras tentativas pararam ao verificar Run depois de alcançar a lateral
+  da plataforma baixa (velocidade resolvida para zero pela colisão). A hipótese
+  inicial de perda de foco não explicou essa parada; o diagnóstico confirmou
+  a colisão. O trecho de corrida foi encurtado para observar a pose em área
+  livre, sem alterar a plataforma. A ferramenta também foca Game ao continuar.
+- Executada a suíte completa existente: **23 aprovados, 0 falhas, 0 ignorados**,
+  duração 20,42 s; resultado de 07/12 às 23:16 (UTC−3). Atualizados
+  `PlayerMovementTests` e `CombatTests` para conferir Walk/Run/Idle/Jump,
+  orientação horizontal e Hurt no prefab real, além da física já testada.
+  XML: `JacqGame/Logs/SandboxPlayModeResults.xml`. **Build não reexecutado**.
+- SHA-256: original conceitual, fundo e demais PNGs anteriores, todos os `.meta`
+  preexistentes, cena, dependências e ProjectSettings intactos. Comparação dos
+  blocos do prefab confirmou Rigidbody2D, collider, motor e root transform iguais.
+- Leitura dos PNGs com decodificador PNG da biblioteca padrão confirmou
+  256×256, alpha 0/255, pés na mesma linha e todas as cores visíveis pertencentes
+  à paleta original. Pillow não está instalado; não foi instalado para este trabalho.
+
+### Como conferir e personalizar
+
+Abrir `Assets/Scenes/Sandbox/Sandbox.unity`, escolher **Full HD (1920x1080)** na
+aba Game, entrar em Play e iniciar nova partida. Testar A/D ou setas, Shift,
+Espaço e tocar lateralmente o inimigo roxo à esquerda do spawn para ver Hurt,
+perda de coração, knockback e piscar. Os pés devem coincidir com a grama.
+
+Para inspeção repetível, executar `JacqGame > Sandbox > Validate Player Poses in
+Game`; o Editor pausa em cada uma das oito etapas. Continuar pelo botão Pause
+e encerrar pelo botão Play ao final. A ferramenta é exclusiva do Editor.
+No prefab, ajustar somente **Character Visual** para tamanho/posição da arte;
+em **PlayerAnimationPresenter**, configurar a duração de Hurt. Os clips e as
+transições do controller existente podem ser editados normalmente no Animator.
+Não há configuração manual pendente para executar a Sandbox com a personagem.
+
+## Refinamento do céu em Full HD / 16:9 (07/12/2026)
+
+Esta seção substitui o enquadramento e o aviso sobre menus da seção anterior.
+AGENTS.md, REQUIREMENTS.md e o histórico foram consultados. Branch `luan`
+conferida por leitura de `.git/HEAD`; nenhum comando/operação Git executado.
+
+- Fundo mantido exatamente em **(13; 5,292; 5)**, escala **(2,1; 2,1; 1)**,
+  na hierarquia `Environment/Background/Background_Village`. PNG e importação
+  preservados. A superfície da grama permanece em **Y=0**.
+- **Orthographic Size 6,5**, maior valor do intervalo solicitado, testado e
+  mantido. Em 1920×1080, o viewport mede **23,111×13 unidades** e cabe na arte
+  de 45,612×15,204 unidades, sem necessidade de reduzir o zoom para 6,3.
+- CameraFollow2D: offset **(2; 4,8; -10)**; suavização existente 0,18 preservada.
+  No piso, centro vertical aproximadamente **5,51**, mostrando até Y=12,01
+  (antes, aproximadamente Y=10,51). Isso revela mais céu e copas.
+- Limites compartilhados do fluxo/acompanhamento: **Rect(-9,7; -2,2; 45,4; 14,9)**.
+  Em 16:9, o centro da câmera fica entre X=1,856..24,144 e Y=4,3..6,2.
+  A ilustração excede esses limites em 0,106 unidade em cada lateral,
+  0,110 abaixo e 0,194 acima. Mesmo no limite superior, o piso continua visível.
+- Os menus **Apply Village Background** e **Start Presentation Walkthrough**
+  utilizam agora o mesmo preset atualizado de `SandboxBackgroundBuilder`.
+  O percurso também registra resolução/tamanho da câmera e reenvia o estado
+  do teclado virtual para continuar após mudanças de foco do Editor.
+
+### Validação executada
+
+Executados os dois menus atualizados na Unity 6000.5.8f1, com a aba **Game**
+configurada em **Full HD (1920x1080)**. Percurso em Play Mode com controles
+reais simulados pelo Input System: esquerda X=-8,20, checkpoint X=7,56, salto
+do buraco, centro X=18,86, direita X=31,46 e vitória X=32,26. O log confirmou
+**1920×1080, aspecto 1,778 e tamanho 6,50** em todas as paradas. Nenhum viewport
+escapou da ilustração durante a execução. Resultado: **3 vidas, 300 pontos,
+3 itens**. Play Mode encerrado após observar a vitória.
+
+Registro: `JacqGame/Logs/SandboxPresentationWalkthrough.txt` (pasta ignorada).
+Comparação da cena antes/depois encontrou apenas quatro blocos alterados:
+câmera, transform da câmera e limites nos dois componentes. Fundo, colliders,
+Rigidbody2D, jogador, plataformas e demais objetos permanecem iguais.
+SHA-256 confirmou todos os PNGs, `.meta`, scripts de runtime/testes e arquivos
+de dependências intactos. Somente dois scripts de Editor foram modificados.
+Suíte de testes e build Windows não foram reexecutados nesta alteração visual.
+
+Para conferir manualmente: abrir `Assets/Scenes/Sandbox/Sandbox.unity`, selecionar
+**Full HD (1920x1080)** na aba Game e entrar em Play. O preset da Game View é
+local do Editor, portanto pode precisar ser selecionado em outra máquina.
+Os dois menus citados já podem ser usados sem restaurar o enquadramento antigo.
+O percurso pausa em cada parada; usar o botão Pause para continuar ou
+`JacqGame > Sandbox > Continue Presentation Walkthrough`.
+A grama desenhada sobre o buraco físico X=9..12 foi mantida conforme solicitado.
+Sem parallax, novas mecânicas ou alterações de resolução nas Player Settings.
+
+## Visão mais afastada da vila (07/12/2026)
+
+Ajuste feito nos objetos/configurações da cena Sandbox, preservando o PNG original,
+o tamanho do jogador, os colliders, os prefabs e todos os scripts existentes.
+Nenhum comando Git executado; branch `luan` conferida somente lendo `.git/HEAD`.
+
+### Comparação e configuração escolhida
+
+- Testada **escala 1,8 + Orthographic Size 6,0** na aba Game em Play Mode. A vila
+  ficou mais visível, mas apareceu faixa vazia à esquerda. Com PPU 100, a imagem
+  teria **39,096×13,032 unidades**, menos que as **44 unidades** de chão físico
+  (X=-9..35). Mudar apenas os limites para esconder a faixa deixaria parte da
+  fase/jogador fora do enquadramento. Essa combinação foi descartada.
+- Configuração intermediária salva: **escala proporcional (2,1; 2,1; 1)** e
+  **câmera ortográfica 6,0**. A altura visível passou de 9 para 12 unidades;
+  construções e personagem ocupam menos tela, mantendo seus tamanhos físicos.
+- `Environment/Background/Background_Village`: posição **(13; 5,292; 5)**,
+  tamanho **45,612×15,204 unidades**. Extremos: X=-9,806..35,806 e
+  Y=-2,310..12,894. A linha 614 da imagem continua alinhada a **Y=0**.
+- CameraFollow2D: offset **(2; 3,8; -10)**, suavização existente mantida. Câmera
+  começa aproximadamente em **(3,54; 4,52; -10)** na Game View observada.
+- Camera Bounds no acompanhamento e no fluxo: **Rect(-9,7; -2,2; 45,4; 13,2)**,
+  isto é, X=-9,7..35,7 e Y=-2,2..11. Com tamanho 6, o centro vertical fica
+  limitado a **3,8..5,0**, evitando que o chão desapareça durante pulos comuns.
+- Spawn continua (-5,5; 0,72; 0). Renderers do chão principal continuam ocultos;
+  colliders, plataformas, buraco, obstáculos, inimigos e checkpoints preservados.
+  A limitação visual da grama contínua sobre o buraco X=9..12 continua válida.
+
+### Verificação visual
+
+Comparação feita na **aba Game em Play Mode**, incluindo a faixa vazia do teste
+1,8. A configuração 2,1/6,0 foi percorrida com os controles reais via teclado
+virtual do Input System, com paradas para observar esquerda, centro e direita.
+O registro final está em `JacqGame/Logs/SandboxPresentationWalkthrough.txt`.
+Percurso concluído da esquerda (X=-8,20) até a vitória (X=32,26), com paradas
+em X=7,56, 18,86 e 31,46. Resultado: **3 vidas, 300 pontos e 3 itens**.
+Nenhum limite visível da câmera escapou da ilustração durante a execução.
+Play Mode encerrado após confirmar a tela de vitória. A primeira tentativa
+do percurso foi interrompida porque o teclado virtual perdeu seu estado após
+alternar o foco do Editor; a repetição completa reenviou os eventos de entrada,
+sem teletransportes ou alterações de vida/física.
+
+Os limites também foram conferidos matematicamente para 4:3, 16:9, 21:9 e 32:9;
+nenhum viewport nesses formatos ultrapassa o fundo. O percurso visual efetivo
+usou a Game View livre de aproximadamente **2,207:1**. Não são alegados testes
+jogados nos outros formatos. A suíte automatizada completa e o build Windows
+não fazem parte desta edição de configurações.
+
+Para abrir o resultado, usar a cena Sandbox salva e o Play normal. Os utilitários
+antigos **Apply Village Background** e **Start Presentation Walkthrough** ainda
+reaplicam o preset anterior 2,4/4,5; não foram alterados, respeitando o pedido de
+limitar esta edição a configurações/objetos da Unity. Não usar esses comandos
+para restaurar o enquadramento atual. A ferramenta temporária usada para aplicar
+e comparar as configurações foi removida após a inspeção, sem mudanças permanentes
+em código ou no PNG.
+
+Conferência final por SHA-256: todos os scripts, `.meta` preexistentes, PNGs e
+arquivos de dependências da linha de base permaneceram idênticos. A comparação
+dos blocos serializados da cena encontrou somente cinco blocos alterados:
+transform do fundo, câmera, transform da câmera e limites nos dois componentes.
+Nenhum bloco de Rigidbody2D/collider, transform do jogador ou prefab foi alterado.
+
+## Correção de apresentação da Sandbox (07/12/2026)
+
+Esta seção substitui o enquadramento do fundo descrito abaixo. Consultados
+AGENTS.md, REQUIREMENTS.md e o histórico antes da edição. Branch `luan` confirmada
+somente pela leitura de `.git/HEAD`; **nenhum comando/operação Git foi executado**.
+
+### Alinhamento e câmera
+
+- Mantida a imagem `Assets/Sprites/Art/Vila Imperial em Flor de Cerejeira.png`,
+  sem alterar seus pixels, proporção, importação pixel art ou arte conceitual.
+- A linha plana superior da grama foi medida na linha **614** da imagem, a partir
+  do topo (origem de imagem superior). Ela agora coincide com o topo dos colliders
+  do chão em **Y=0**, em vez de centralizar a imagem pela área da câmera.
+- `Environment > Background > Background_Village`: posição **(13; 6,048; 5)**,
+  escala uniforme **(2,4; 2,4; 1)**, tamanho **52,128×17,376** unidades. Extremos
+  aproximados: X=-13,064 a 39,064; Y=-2,640 a 14,736. Sorting Default/-1000 mantido.
+- Desativado somente o **SpriteRenderer** de `Test Geometry/Ground Left`,
+  `Test Geometry/Ground Right` e `Combat Examples/Chase test ground`. Os três
+  colliders, posições e tamanhos continuam idênticos; plataformas elevadas,
+  obstáculos, inimigos, coletáveis, escada e checkpoint continuam presentes.
+- Main Camera ortográfica: tamanho **4,5** (antes 5,5), viewport com 9 unidades
+  de altura. CameraFollow2D: offset **(2; 1,8; -10)**, antecipando horizontalmente
+  o caminho e mantendo a superfície no quarto inferior da tela. Suavização
+  existente preservada; nenhum código de câmera/runtime foi alterado.
+- Camera Bounds do fluxo e do acompanhamento: **Rect(-10; -2,4; 46; 13,4)**,
+  isto é, X=-10..36 e Y=-2,4..11. A margem inferior da imagem fica 0,24 unidade
+  além da área permitida. A câmera acompanha saltos/áreas altas dentro dos limites.
+- Jogador e Initial Spawn começam em **(-5,5; 0,72; 0)**, acima da grama, antes
+  das plataformas e com espaço de visão para a direita. O prefab do jogador não
+  foi editado, assim como seus parâmetros de movimento/vida/dano.
+
+### Validação na aba Game em Play Mode
+
+Executado um percurso completo com **teclado virtual do Input System**, acionando
+A/D e Espaço no leitor existente, usando a física real. Nenhum teleporte, mudança
+de vidas, invulnerabilidade artificial ou alteração das mecânicas foi usado no
+percurso. O utilitário de Editor pausa para inspeção em Game e permite continuar
+pelo menu **JacqGame > Sandbox > Continue Presentation Walkthrough**.
+
+Registro real em `JacqGame/Logs/SandboxPresentationWalkthrough.txt` (ignorado):
+
+| Trecho inspecionado | Posição do jogador | Câmera (X/Y) | Resultado |
+| --- | --- | --- | --- |
+| Início | -5,50 / 0,71 | -0,07 / 2,52 | Grama alinhada, enquadramento inicial coberto |
+| Extremidade esquerda | -8,20 / 0,70 | -0,07 / 2,52 | Personagem sobre a grama, sem margem vazia |
+| Checkpoint | 7,56 / 0,70 | 9,56 / 2,51 | Plataformas percorridas; 200 pontos e 2 itens |
+| Após salto do vão e patrulha | 18,86 / 0,70 | 20,86 / 2,51 | Vão atravessado; 300 pontos e 3 itens |
+| Extremidade direita/perseguidor | 31,46 / 0,70 | 26,07 / 2,51 | Limite horizontal respeitado; fundo cobre a tela |
+| Saída / Vitória | 32,26 / 0,70 | 26,07 / 2,51 | Vitória; 3 vidas, 300 pontos, 3 itens |
+
+A Game View observada tinha proporção livre **2,207:1**. O viewport foi conferido
+contra os limites reais da imagem em cada atualização do percurso, incluindo os
+saltos: nenhuma borda escapou do fundo. Também conferidos matematicamente os
+extremos dos limites em 4:3, 16:9, 21:9 e 32:9; todos permanecem cobertos. Essas
+conferências matemáticas não são apresentadas como percursos jogados nesses
+outros formatos. Play foi encerrado depois da vitória.
+
+### Limitação visual do buraco
+
+**A imagem tem grama contínua, inclusive sobre o vão físico X=9..12.** O buraco
+continua sem collider, e a faixa de dano/respawn em Y=-4 permanece funcional,
+mas o vazio não é representado na arte. Isso também ocorre onde a imagem se
+estende além das pontas físicas do chão. Nenhuma plataforma invisível foi criada
+para acompanhar a grama. Para representar esses vazios visualmente será preciso,
+em outra etapa, separar/recortar a faixa de chão ou fornecer tiles/máscaras.
+Não foram alterados os pixels do fundo nem implementados parallax ou mecânicas.
+
+### Arquivos e repetição
+
+- Modificados `Assets/Scripts/Editor/SandboxBackgroundBuilder.cs`,
+  `Assets/Scenes/Sandbox/Sandbox.unity` e este `DEVELOPMENT.md`.
+- Novo `Assets/Scripts/Editor/SandboxPresentationWalkthrough.cs` e `.meta`,
+  exclusivamente de Editor, para repetir a validação pelo menu **Start
+  Presentation Walkthrough**. O menu aplica a apresentação, entra em Play e usa
+  controles reais; continuar em cada pausa e selecionar a aba Game se necessário.
+  Encerrar Play remove o teclado virtual. Isso não integra o executável final.
+- **Apply Village Background** reaplica o alinhamento, tamanho/limites da câmera,
+  spawn e ocultação dos três renderers de chão, sem duplicar objetos.
+- Comparação do YAML com a cópia local anterior: nenhum bloco de Collider2D ou
+  Rigidbody2D mudou. Hashes dos scripts de runtime e das imagens preservados.
+  GUIDs/metadados anteriores preservados; dependências não alteradas.
+- Compilação do utilitário e percurso em Game executados. A suíte de 23 testes
+  e o build Windows não foram reexecutados nesta alteração de apresentação;
+  os resultados históricos abaixo não são uma nova execução. Nenhuma operação
+  Git foi feita, inclusive para consultar diferenças ou status.
+
+## Fundo visual da Sandbox (07/12/2026)
+
+Adicionada a imagem fornecida `Assets/Sprites/Art/Vila Imperial em Flor de
+Cerejeira.png` (2172×724) como cenário estático da Sandbox. A pasta real é
+`Assets/Sprites/Art`, não `Assets/Art`; o arquivo permaneceu no local original.
+A ficha `Ficha de Personagem_ Jacq, Heroína Boticária.png` permanece somente como
+arte conceitual no projeto e não foi atribuída ao player.
+
+- Hierarchy: `Environment > Background > Background_Village`. A hierarquia
+  existente da gameplay foi preservada; nenhum objeto físico foi reparentado.
+- Importação do fundo: Sprite (2D and UI), Single, PPU 100, Full Rect, Point,
+  Compression None, mipmaps desativados, NPOT None, limite de importação 4096
+  para preservar a resolução original e Wrap Mode Clamp.
+- SpriteRenderer: Sorting Layer `Default`, Order in Layer **-1000**, cor branca
+  sem tint; material padrão não iluminado. Sem Collider2D ou Rigidbody2D.
+- Transform: posição mundial **(13, 3, 5)**; escala proporcional aproximadamente
+  **(2,486188; 2,486188; 1)**. O sprite ocupa **54×18 unidades**, de X=-14 a X=40
+  e Y=-6 a Y=12, cobrindo os limites de câmera existentes (-12,-6,50,18).
+- Main Camera preservada: ortográfica, tamanho 5,5, alvo, offset e limites sem
+  alterações. Não foi implementado parallax ou acompanhamento próprio do fundo.
+- Novo utilitário de Editor `Scripts/Editor/SandboxBackgroundBuilder.cs`, menu
+  **JacqGame > Sandbox > Apply Village Background**, aplica a importação e
+  recalcula escala/posição pelos limites configurados da fase. Reutiliza o mesmo
+  objeto em chamadas seguintes e salva a cena. Não modifica scripts de runtime.
+
+Verificação executada na Unity 6000.5.8f1: compilação do utilitário, importação,
+cobertura dos limites, ordenação e visualização pela Main Camera em Play Mode;
+menu e início de partida por clique funcionando com o fundo. Play encerrado ao
+final. Os pixels das duas imagens e os scripts de runtime foram preservados.
+Não foram reexecutados os testes automatizados nem o build Windows nesta edição
+visual; os resultados anteriores abaixo continuam históricos. Nenhuma configuração
+manual é necessária para abrir a Sandbox salva. Branch `luan`, dependências e
+metadados anteriores preservados; sem operações Git de publicação/integração.
+
 ## Estado atual: vidas, dano e combate (06/12/2026)
 
 Esta seção substitui as regras de dano e posições de teste do histórico abaixo.

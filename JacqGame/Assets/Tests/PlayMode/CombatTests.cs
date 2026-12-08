@@ -95,6 +95,8 @@ namespace JacqGame.Tests
             Assert.That(life.TakeDamage(new Vector2(-101, 0)), Is.True);
             float minAlpha = 1, maxAlpha = 0;
             var visual = life.GetComponentInChildren<SpriteRenderer>();
+            yield return Tick(0.06f);
+            Assert.That(visual.sprite.name, Is.EqualTo("Jacq_Hurt"));
             for (int i = 0; i < 18; i++)
             {
                 yield return Tick(0.02f);
