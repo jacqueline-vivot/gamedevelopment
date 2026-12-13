@@ -20,6 +20,13 @@ namespace JacqGame.Levels
         [SerializeField] private Rect cameraBounds = new Rect(-12f, -6f, 36f, 18f);
         [SerializeField] private GameSession session;
         [SerializeField, Min(1)] private int startingLives = 3;
+        [SerializeField] private LevelDefinition definition;
+        [SerializeField] private LevelObjective objective;
+        public LevelDefinition Definition => definition;
+        public LevelObjective Objective => objective;
+        public bool CanCompleteLevel => objective == null || objective.IsComplete;
+        public string LevelTitle => definition == null ? "Sandbox tecnica" : definition.Title + " | " +
+            (definition.Character != null ? definition.Character.DisplayName : "");
         public GameSession Session => session;
         public bool IsLoading { get; private set; }
         private InputAction pause;
@@ -35,6 +42,12 @@ namespace JacqGame.Levels
             }
             session.Changed += ApplyState;
             player.Initialize(session, initialSpawn.position);
+            if (definition != null)
+            {
+                var appearance = player.GetComponent<CharacterAppearance>();
+                if (appearance != null) appearance.Apply(definition.Character);
+                if (objective != null) objective.Bind(session, definition);
+            }
             player.Respawned += OnRespawn;
             followCamera.ConfigureBounds(cameraBounds);
             pause = new InputAction("Pause", InputActionType.Button, "<Keyboard>/escape");
@@ -72,14 +85,20 @@ namespace JacqGame.Levels
         }
         public void CompleteLevel()
         {
-            if (IsLoading || !session.CompleteLevel()) return;
+            if (IsLoading || !CanCompleteLevel || session.State != SessionState.Playing) return;
             int index = System.Array.IndexOf(levelScenes, SceneManager.GetActiveScene().path);
             if (index < 0)
             {
                 Debug.LogError("Current scene is absent from the level sequence.", this);
-                session.SetState(SessionState.Victory);
+                session.SetState(SessionState.Paused);
                 return;
             }
+            if (index + 1 < levelScenes.Length && !Application.CanStreamedLevelBeLoaded(levelScenes[index + 1]))
+            {
+                Debug.LogError("Next scene must be enabled in Build Profiles: " + levelScenes[index + 1], this);
+                return;
+            }
+            if (!session.CompleteLevel()) return;
             if (index + 1 >= levelScenes.Length) session.SetState(SessionState.Victory);
             else Load(levelScenes[index + 1], true);
         }

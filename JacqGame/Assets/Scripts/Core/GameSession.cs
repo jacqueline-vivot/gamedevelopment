@@ -22,6 +22,7 @@ namespace JacqGame.Core
         public event Action Changed;
         private int bankedScore, bankedItems;
         private bool levelCommitted;
+        public bool IsLevelCommitted => levelCommitted;
 
         private void Awake()
         {
@@ -64,10 +65,10 @@ namespace JacqGame.Core
             return true;
         }
 
-        public bool LoseLife()
+        public bool LoseLife(int amount = 1)
         {
             if (State != SessionState.Playing) return false;
-            Lives = Mathf.Max(0, Lives - 1);
+            Lives = Mathf.Max(0, Lives - Mathf.Max(1, amount));
             if (Lives == 0) SetState(SessionState.GameOver);
             else Changed?.Invoke();
             return true;

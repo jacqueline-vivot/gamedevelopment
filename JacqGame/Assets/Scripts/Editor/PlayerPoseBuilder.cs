@@ -49,7 +49,7 @@ namespace JacqGame.EditorTools
                 if (visual == null) throw new InvalidOperationException("Existing player visual not found.");
                 visual.name = "Character Visual";
                 visual.localPosition = new Vector3(0, -0.7f, 0);
-                visual.localScale = new Vector3(0.95f, 0.95f, 1);
+                visual.localScale = new Vector3(1.1875f, 1.1875f, 1);
                 var renderer = visual.GetComponent<SpriteRenderer>();
                 renderer.sprite = Sprite("Idle");
                 renderer.flipX = false;
@@ -70,7 +70,7 @@ namespace JacqGame.EditorTools
             return min > 185 && max - min < 28;
         }
 
-        private static void Extract(Texture2D sheet, RectInt r, string name)
+        public static void Extract(Texture2D sheet, RectInt r, string name, string directory = Output, string prefix = "Jacq", bool maomaoCleanup = true)
         {
             int w = r.width, h = r.height;
             var pixels = sheet.GetPixels32();
@@ -82,7 +82,7 @@ namespace JacqGame.EditorTools
             var queue = new Queue<int>();
             // One speed line touches the Run silhouette; remove its orange pixels
             // only in the margin left of the character, never the flower or ribbons.
-            if (name == "Run")
+            if (maomaoCleanup && name == "Run")
                 for (int y = 0; y < h; y++)
                     for (int x = 0; x < w && r.x + x < 1025; x++)
                     {
@@ -148,7 +148,7 @@ namespace JacqGame.EditorTools
             foreach (int p in largest)
                 result[(p / w - minY + 16) * 256 + p % w - minX + offsetX] = crop[p];
             output.SetPixels32(result); output.Apply();
-            File.WriteAllBytes(Output + "/Jacq_" + name + ".png", output.EncodeToPNG());
+            File.WriteAllBytes(directory + "/" + prefix + "_" + name + ".png", output.EncodeToPNG());
             Object.DestroyImmediate(output);
             Debug.Log($"Extracted {name}: silhouette {maxX-minX+1}x{maxY-minY+1}; {largest.Count} source pixels.");
             void Seed(int p)
@@ -159,9 +159,9 @@ namespace JacqGame.EditorTools
         }
 
         private static Sprite Sprite(string name) => AssetDatabase.LoadAssetAtPath<Sprite>(Output + "/Jacq_" + name + ".png");
-        private static void Import(string name)
+        public static void Import(string name, string directory = Output, string prefix = "Jacq")
         {
-            string path = Output + "/Jacq_" + name + ".png";
+            string path = directory + "/" + prefix + "_" + name + ".png";
             var importer = (TextureImporter)AssetImporter.GetAtPath(path);
             importer.textureType = TextureImporterType.Sprite;
             importer.spriteImportMode = SpriteImportMode.Single;

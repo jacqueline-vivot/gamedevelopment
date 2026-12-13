@@ -1,5 +1,551 @@
 # Planejamento de desenvolvimento
 
+## Campanha ampliada para percursos de 2–3 minutos (12/12/2026)
+
+Esta seção substitui os comprimentos e a distribuição das fases nas seções
+anteriores. AGENTS.md, REQUIREMENTS.md e o estado atual foram consultados;
+branch `luan` confirmada por leitura de `.git/HEAD`, sem operações Git.
+
+### Estrutura e parâmetros mantidos
+
+As três cenas continuam Maomao → Jinshi → Maomao, com vitória somente na terceira.
+Mantidos motor, Rigidbody2D/collider, escala visual 1,1875, velocidades de andar
+5 e correr 8, pulo, energia, dano, invulnerabilidade, cura, checkpoints, áudio,
+objetivos e transições. A extensão é composição de cena por Editor, sem uma
+nova lógica de gameplay ou redução artificial da velocidade.
+
+| Fase | Distância início→saída | Início X | Checkpoints X (25% / 50% / 75%) | Saída X | Objetivo |
+| --- | --- | --- | --- | --- | --- |
+| PalaceInvestigation | 737,39 | −5,50 | 178,85 / 363,19 / 547,54 | 731,89 | 16 ervas |
+| OutsideExploration | 751,60 | −7,70 | 180,20 / 368,10 / 556,00 | 743,90 | 18 ervas |
+| PalaceReturn | 791,15 | −5,50 | 192,29 / 390,07 / 587,86 | 785,65 | 20 ervas |
+
+Spawn Y=0,72; chão Y=0; checkpoints Y=0,6 com Spawn Offset existente (0;1),
+portanto respawn Y=1,6; saída Y=1. Os colliders do chão foram estendidos até
+3 unidades após a saída, e a zona de queda acompanha a nova largura.
+Os demais trechos antigos do chão foram desabilitados para evitar sobreposição.
+Não foram criados buracos incompatíveis com a grama contínua dos backgrounds.
+
+Cada fase tem quatro blocos: início, exploração, desafio e aproximação final.
+Hierarchy `Extended Route` contém os novos objetos agrupados nesses quatro
+trechos; instâncias originais reutilizadas mantêm os grupos e referências
+anteriores. Há seis ervas por bloco, total **24 por fase**, espaçadas pelo
+percurso; duas por bloco ficam sobre plataformas baixas. Os objetivos deixam
+margem para itens opcionais e usam o mesmo contador/HUD e bloqueio da saída.
+
+Plataformas de madeira e apoios superiores opcionais aparecem regularmente;
+o terceiro bloco tem um apoio adicional e a escada existente como desvio.
+Dois encontros de patrulha por bloco, reutilizando os comportamentos existentes;
+fases 2/3 também possuem patrulhas aéreas. Chocolates após o primeiro encontro
+e na plataforma antes da última patrulha de cada bloco, um frasco
+por bloco e perigos distribuídos substituem a concentração anterior no começo.
+Há **11 chocolates por fase**: oito nos encontros/plataformas e três próximos
+aos checkpoints. Recuperam uma vida até o máximo existente de três; não há
+cura automática ao ativar checkpoint nem alteração da lógica de dano.
+Os eventos de coleta/derrota foram religados ao GameAudio da cena.
+
+### Backgrounds e câmera
+
+Os PNGs originais e as importações não foram editados. Novos assets Sprite em
+`Assets/Settings/Campaign/BackgroundSegments/` apontam para retângulos das
+texturas existentes: vila com faixa inicial de 435 pixels, miolo de 1280 e
+faixa final de 457; jardim com faixas de 400/1372/400, todos com altura 724.
+A proporção e a escala originais são mantidas:
+vila 2,1; jardim 2,1546962. O miolo alterna orientação normal/espelhada para
+emendar bordas iguais; início e final são mantidos sem espelhar. No jardim,
+isso mantém os dois portões apenas nas extremidades e repete o bosque central.
+
+São 27 segmentos centrais na fase 1, 25 na fase 2 e 29 na fase 3. Os sprites originais
+dos objetos Background foram ocultados e receberam filhos em `Extended Background`.
+Sorting Default/−1000, Z=5, alinhamento do caminho Y=0 e Orthographic Size 6,5
+preservados. Limites horizontais acompanham o novo conjunto, com margem interna
+de 0,05; limites verticais e offset de cada fase permanecem anteriores.
+
+Limitações: os miolos repetem elementos reconhecíveis e as emendas espelhadas
+podem produzir simetria perceptível. Trata-se de cenário provisório construído
+com a arte disponível, sem parallax, novas imagens ou esticamento horizontal.
+As pontes, cascatas e degraus continuam decorativos; o piso físico é plano.
+Ainda será necessária arte modular específica para eliminar a repetição e
+ajustar o relevo definitivo. A Sandbox original permanece independente.
+
+### Ferramentas e validação
+
+**JacqGame > Campaign > Extend Three Levels** recompõe as três fases existentes,
+preservando os GUIDs das cenas e fontes. É reaplicável e restaura esta distribuição;
+salve personalizações antes de usá-lo. `Create or Update Three Levels` também
+aplica a extensão, e `Apply Phase 2 Panorama` mantém a extensão quando presente.
+Nenhum desses comandos precisa ser executado para jogar as cenas já salvas.
+
+**Start Timed Campaign Walkthrough** joga a sequência por input real simulado
+de A/D/Espaço, sem teleporte, pontos forçados ou vidas extras, a Time.timeScale=1.
+Pausa no começo de cada fase para inspeção na aba Game; retome pelo
+Pause do Editor. As mudanças de bloco são registradas sem interromper o movimento.
+Cronometragem usa tempo de jogo e exclui as pausas de inspeção, iniciando
+na composição da fase e encerrando no evento real de conclusão. Registro:
+`JacqGame/Logs/ExtendedCampaignTiming.txt`. O percurso coleta as 24 ervas e anda
+na velocidade normal, incluindo pulos, quedas sobre plataformas e eventuais danos.
+
+**Passagem completa final em Game / Play Mode / 1920×1080:**
+
+| Fase | Tempo de jogo medido | Arredondado |
+| --- | --- | --- |
+| PalaceInvestigation | 150,67 s | 2min31s |
+| OutsideExploration | 152,25 s | 2min32s |
+| PalaceReturn | 161,17 s | 2min41s |
+
+Sequência completa concluída sem Game Over, com 72 ervas, 7.600 pontos e duas
+vidas ao final; vitória somente na terceira saída. Foram exercitados pulos,
+plataformas, danos, curas, pisões, três checkpoints por fase e transições
+Maomao/Jinshi/Maomao. `VerifyViewport` acompanhou o retângulo conjunto dos
+segmentos durante o percurso, sem bordas externas visíveis. Repetição/simetria
+da arte e água com piso físico plano continuam como limitações conhecidas.
+
+É uma referência de travessia por controles simulados, andando e coletando
+todas as ervas, sem sprint, sem teleporte e sem esperas intencionais. As pausas
+de inspeção do Editor foram excluídas; não foi acelerado Time.timeScale.
+Jogadores que correm/pulam itens podem terminar antes; exploração ou retornos
+após dano podem alongar a duração. Não foi realizado estudo com jogadores humanos.
+Resultados em `Logs/ExtendedCampaignTiming.txt` e `ExtendedCampaignDurations.json`.
+
+Suíte Play Mode final executada na Unity 6000.5.8f1 em 12/12/2026,
+**16:10:01–16:10:37 (UTC−3): 39/39 aprovados, 0 falhas/ignorados**, 35,60 s.
+Relatório `Logs/SandboxPlayModeResults.xml`. Os 38 testes anteriores foram
+executados; o teste adicional verifica extensão, chão contínuo, seis ervas por
+bloco, três checkpoints, distribuição dos inimigos, velocidades 5/8 e recuperação
+alcançável (11 chocolates, incluindo checkpoint e plataforma anterior à patrulha).
+Os testes de campanha agora consultam os objetivos configurados, em vez de
+exigir os antigos 3/4/5 itens.
+
+Auditoria SHA-256 ao final: Sandbox, PNGs originais e poses, .meta anteriores,
+prefabs, CharacterDefinitions, scripts de runtime, Packages e ProjectSettings
+preservados em relação ao início desta etapa. Mudanças limitadas às três cenas,
+seus objetivos e ferramentas/testes de Editor descritos abaixo. Nenhuma operação Git.
+
+Na validação intermediária houve Game Over perto da saída da terceira fase.
+Revisada a distribuição dos chocolates: o segundo de cada bloco passou à
+plataforma baixa anterior à última patrulha, e cada checkpoint recebeu um
+chocolate a cinco unidades à frente. O teste de layout verifica essa recuperação
+alcançável. Registro anterior preservado em
+`Logs/ExtendedCampaignTimingBeforeRecovery.txt`; os tempos finais acima foram
+medidos na nova passagem completa, sem aumentar vidas ou forçar invulnerabilidade.
+
+Também foi corrigida uma ponta de telhado destacada nas primeiras emendas da
+vila: os recortes finais excluem as extremidades da copa e do beiral, preservando
+os pixels do arquivo de origem. A medição final usou esses recortes corrigidos.
+
+Arquivos desta etapa: três cenas em `Assets/Scenes/Campaign`, os objetivos
+`Settings/Campaign/Level01/02/03.asset`, seis novos Sprites de recorte e seus
+.meta, novo `Scripts/Editor/CampaignLengthBuilder.cs`, ajustes em
+`CampaignBuilder`, `PhaseTwoBackgroundBuilder`, `SandboxPresentationWalkthrough`
+e `Tests/PlayMode/CampaignTests.cs`. Os scripts de runtime do jogo não foram
+reescritos. Não foram alteradas dependências nem gerada nova build nesta etapa;
+o executável anterior ainda contém os percursos curtos.
+
+
+## Panorâmica do caminho entre palácios — somente fase 2 (12/12/2026)
+
+Esta seção atualiza o background e os pontos de início/saída da segunda fase.
+Lidos AGENTS.md, REQUIREMENTS.md e o estado da campanha antes da edição;
+branch `luan` conferida por leitura de `.git/HEAD`, sem operações Git.
+
+### Imagem, importação e Hierarchy
+
+- Fonte local nova: `Assets/Sprites/Art/Jardim Imperial entre Cerejeiras e Montanhas.png`,
+  **2172×724 (3:1)**. O PNG original foi preservado.
+- Importação Sprite (2D and UI), Single, Point, Compression None, PPU 100,
+  Full Rect, pivot central, sem mipmaps, NPOT None, Clamp, tamanho máximo 4096
+  para preservar os 2172 pixels de largura na importação.
+- Substituído o sprite apenas em `Assets/Scenes/Campaign/OutsideExploration.unity`.
+  Hierarchy: **Environment / Background / Background_ImperialGarden**
+  (o objeto `Background_Village` da fase 2 foi reutilizado e renomeado).
+  Sorting Layer `Default`, Order **−1000**, Z=5, atrás de toda a gameplay.
+- Escala proporcional **(2,1546962; 2,1546962; 1)**, posição
+  **(13; 3,8138125; 5)**. Dimensões no mundo **46,8×15,6**.
+  A superfície do caminho, aproximadamente na linha 539 a partir do topo,
+  foi alinhada ao chão físico existente em **Y=0**. Não há recorte, repetição,
+  parallax nem distorção da proporção.
+
+### Câmera, começo e fim
+
+- Orthographic Size mantido em **6,5**; tamanho visual do Jinshi **1,1875**
+  e seu offset dos pés não foram alterados.
+- Offset do acompanhamento na fase 2: **(2; 4,2; −10)**, antes (2; 4,8; −10).
+  Limites iguais no `CameraFollow2D` e no `LevelFlowController`:
+  **X −10,35..36,35; Y −3,936188..11,563812**. Margem interna de 0,05 unidade
+  em relação à arte evita revelar a borda externa durante o movimento suave.
+  Em 16:9, o centro da câmera fica limitado a aproximadamente
+  **X 1,20556..24,79444; Y 2,56381..5,06381**.
+- `Initial Spawn` e posição inicial da instância do jogador: de
+  **(−5,5; 0,72)** para **(−7,7; 0,72)**, junto ao portão esquerdo.
+- `Sandbox Systems / Level Exit`: de **(33; 1)** para **(34,4; 1,1)**,
+  alinhado à aproximação do portão direito e ainda sobre o chão que termina
+  em X=35. Collider/trigger, escala e componente de progressão preservados.
+  Ocultado somente o Sprite Renderer branco provisório da saída para não
+  cobrir a porta pintada. Não foi implementada interação por porta ou fade.
+- Inimigos, cinco ervas, chocolates, frascos, checkpoint, plataformas, escada,
+  perigos e colliders do terreno mantêm a distribuição anterior. Objetivo de
+  **4 ervas**, danos, energia, controles e sequência da campanha permanecem iguais.
+  Nenhum prefab de gameplay ou configuração compartilhada de personagem mudou.
+
+### Ferramentas e execução
+
+`PhaseTwoBackgroundBuilder` adiciona **JacqGame > Campaign > Apply Phase 2 Panorama**,
+que abre/salva somente a segunda fase e reaplica as configurações acima. Não
+executar o gerador das três fases para aplicar esta mudança; as cenas finais
+já estão salvas e não exigem configuração manual adicional.
+
+Para jogar a campanha, usar **Open First Level**, Play e Iniciar nova partida;
+a nova panorâmica aparece ao avançar para Jinshi. Para inspeção direta, usar
+**Start Phase 2 Walkthrough** em Game / Full HD (1920×1080). A ferramenta inicia
+uma sessão local na fase 2, usa os controles/pickups reais e pausa no início,
+após 2/3/5 ervas e antes da saída. Retomar pelo botão Pause do Editor. Ao chegar
+à terceira cena, ela encerra a condução e pausa, sem jogar ou salvar a fase 3.
+O percurso geral da campanha também reconhece o novo nome do background e
+consulta a posição real da saída, evitando coordenadas fixas antigas.
+
+`CampaignTests` passou a consultar os Transforms reais da saída/spawn para que
+o teste verifique a composição salva, em vez de exigir X=33/−5,5 em todas as fases.
+
+### Validação e limitações
+
+- Suíte Play Mode executada novamente na Unity 6000.5.8f1 em 12/12/2026,
+  **12:05:58–12:06:33 (UTC−3): 38/38 aprovados, 0 falhas/ignorados**, 34,57 s.
+  Relatório `JacqGame/Logs/SandboxPlayModeResults.xml`. Sem novos testes para
+  parâmetros puramente visuais; adaptados os testes existentes da campanha
+  para consultar saída/spawn reais. Preservada a cobertura de vida, dano,
+  energia, objetivos, poses, inimigos, respawn, restart e sequência completa.
+- **Game / Play Mode / Full HD 1920×1080:** percurso físico por input simulado,
+  do portão esquerdo ao direito, cinco ervas coletadas (objetivo mínimo 4),
+  checkpoint ativado, 500 pontos e transição normal para PalaceReturn/Maomao,
+  sem vitória antecipada. Sem teleporte, pontuação forçada ou vidas extras.
+  Conferidos início, bosque, cascata e aproximação do portão final.
+  `VerifyViewport` acompanhou as bordas da câmera contra o retângulo da arte
+  durante todo o percurso, sem revelar áreas externas.
+  Registro `JacqGame/Logs/PhaseTwoPanoramaWalkthrough.txt`.
+- Auditoria SHA-256 contra o início desta sessão: fases 1/3, Sandbox,
+  configuração/prefab/poses do Jinshi, imagens originais, .meta anteriores e
+  dependências preservados. O diff da fase 2 contém somente background,
+  configuração da câmera, spawn/posição inicial do jogador e saída/renderizador.
+- Não foi gerada nova build, conforme solicitado. Nenhuma operação Git.
+
+Arquivos intencionais: `OutsideExploration.unity`, novo
+`Scripts/Editor/PhaseTwoBackgroundBuilder.cs` e seu .meta,
+`Scripts/Editor/SandboxPresentationWalkthrough.cs`,
+`Tests/PlayMode/CampaignTests.cs`, novo .meta da panorâmica e este documento.
+A Unity também reserializou `ProjectSettings/ProjectSettings.asset` durante
+as operações do Editor/Play Mode; não foi editado manualmente. Não foi feita
+restauração especulativa de campos globais ou atualização de dependências.
+
+A arte tem degraus nos portões e uma ponte arqueada sobre a cascata. São
+decorações do background; o trajeto físico continua plano e sólido em Y=0.
+Na faixa da água, o personagem pode parecer atravessar a frente da ponte sobre
+um piso invisível. Não foram criadas rampas, buracos, colisões para a ponte ou
+oclusão de foreground, respeitando o escopo de apresentação. A linha da grama
+também varia alguns pixels ao longo da ilustração, logo o alinhamento é uma
+aproximação uniforme. O enquadramento foi priorizado para 16:9; outros aspectos
+não foram validados nesta entrega.
+
+
+## Campanha de três fases e Jinshi (12/12/2026)
+
+Esta seção é o estado mais recente e autoriza as três fases solicitadas,
+substituindo o planejamento antigo que adiava a criação delas. Lidos AGENTS.md,
+REQUIREMENTS.md e DEVELOPMENT.md. Branch `luan` conferida por leitura de
+`.git/HEAD`, sem comandos ou operações Git.
+
+### Personagens e extração
+
+- Ficha encontrada: `Assets/Sprites/Art/WhatsApp Image 2026-12-08 at 22.30.46.jpeg`
+  (1536×1024). Extraídas Idle, Walk, Run, Jump e Hurt para
+  `Assets/Sprites/Art/JinshiPlayerPoses/Jinshi_<pose>.png`.
+- Reutilizada a rotina de `PlayerPoseBuilder`, agora parametrizada por pasta e
+  prefixo. Recorte dos pixels da ficha, remoção do fundo exterior e sombra,
+  descarte de elementos desconectados; não houve geração/redesenho de poses.
+  Todos os PNGs têm 256×256, alpha transparente, pés na linha 16, pivot dos pés,
+  PPU 128, Sprite Single, Point, Compression None e sem mipmaps.
+- `CharacterDefinition` guarda nome, controller, sprite inicial, escala visual e
+  deslocamento dos pés. `CharacterAppearance` aplica a configuração na composição
+  da cena. Não há comando de troca durante a partida.
+- Assets `Settings/Campaign/Maomao.asset` e `Jinshi.asset`. Ambos mantêm escala
+  visual 1,1875 e offset (0; -0,7; 0). Rigidbody2D, collider 0,8×1,4, motor,
+  vida, energia, input e presenter são compartilhados, sem copiar a lógica.
+- `Jinshi.overrideController` reaproveita `SandboxPlayer.controller`, substituindo
+  somente os cinco clips pelas poses estáticas de `Animations/JinshiPlayerPoses`.
+  Hurt, flipX, corrida e pulo usam os parâmetros e eventos existentes.
+
+### Fases, objetivos e progressão
+
+| Cena em Assets/Scenes/Campaign | Personagem | Ervas necessárias | Inimigos provisórios |
+| --- | --- | --- | --- |
+| PalaceInvestigation.unity | Maomao | 3 | Terrestre lento |
+| OutsideExploration.unity | Jinshi | 4 | Lento, rápido e aéreo |
+| PalaceReturn.unity | Maomao | 5 | Dois rápidos e um aéreo |
+
+Cada cena foi copiada da Sandbox e recebeu distribuição própria de plataformas,
+ervas e inimigos. Há cinco ervas alcançáveis em cada fase; as excedentes dão
+pontos normalmente. Todos os backgrounds usam a vila existente como placeholder:
+os nomes indicam a função das fases, sem novo enredo, diálogo ou arte definitiva.
+Câmera 6,5, limites, background 2,1, chão sólido, colliders, checkpoints,
+chocolates, frascos, escada, perigos e saída foram reaproveitados.
+
+`LevelDefinition` configura título, personagem e quantidade necessária no
+Inspector. `LevelObjective` observa apenas `GameSession.LevelItems`, portanto
+cura, energia e pontos de inimigos não satisfazem a coleta. O HUD mostra fase,
+personagem e `ERVAS atual/necessárias`, mudando a instrução ao liberar a saída.
+`LevelExit2D` só avança após o objetivo; permanecer dentro do trigger também
+permite avançar quando a última coleta acontece ali.
+
+`LevelFlowController` contém a sequência de três caminhos. A pontuação e as vidas
+seguem entre fases, o objetivo e o checkpoint reiniciam por cena, e a energia
+começa cheia. Restart mantém vidas e pontos já consolidados das fases anteriores,
+descartando os itens/pontos temporários da fase atual. Menu/nova partida voltam
+à primeira fase. Vitória ocorre somente na saída da terceira fase. A Sandbox
+continua com sua sequência técnica independente de uma cena.
+
+### Inimigos reutilizáveis
+
+Novos prefabs `SlowGroundEnemy`, `FastGroundEnemy` e `AirPatrolEnemy`, em
+`Assets/Prefabs`. As variantes terrestres reutilizam `PatrolEnemy2D` e
+`EnemyGroundMovement2D`, incluindo detecção existente de parede/borda. Adicionada
+opção de intervalo relativo ao spawn, evitando editar coordenadas absolutas ao
+reposicionar uma instância. A distância representa o percurso total, centrado
+na posição inicial. Aéreo usa `AirPatrolEnemy2D`, patrulha entre extremos em um
+eixo configurável, sem precisar de chão. Todos usam `EnemyContact2D`, stomp,
+pontuação, invulnerabilidade, knockback e eventos de áudio existentes.
+
+| Prefab | Speed | Patrol Distance | Contact Damage |
+| --- | --- | --- | --- |
+| SlowGroundEnemy | 1,2 | 4 | 1 |
+| FastGroundEnemy | 3,2 | 5 | 1 |
+| AirPatrolEnemy | 2 | 4 | 1 |
+
+Velocidade/distância ficam no componente de patrulha; dano, possibilidade de
+stomp, impulso e pontos no `EnemyContact2D`. Dano configurável passa pela mesma
+proteção de invulnerabilidade e desconta o valor uma única vez por impacto.
+Corpos roxo/coral/ciano continuam geométricos provisórios, sem armas/ataques.
+
+### Automação e execução manual
+
+1. Abrir `JacqGame` na Unity 6000.5.8f1, aguardar importação/compilação.
+2. **JacqGame > Campaign > Open First Level**, selecionar a aba Game em
+   **Full HD (1920×1080)**, Play e **Iniciar nova partida**.
+3. A/D ou setas movem, Shift corre, Espaço pula, W/S escala e ESC pausa.
+   Coletar pelo menos 3 ervas e chegar à saída à direita (X≈33).
+4. Conferir Jinshi, objetivo 0/4 e pontos/vidas mantidos na segunda fase.
+   Coletar 4 e sair; conferir Maomao e objetivo 0/5 na terceira.
+5. Coletar 5 e sair: somente agora aparece Vitória. Testar Menu inicial/nova
+   partida e Reiniciar fase no menu de pausa.
+6. Ajustes futuros: editar os assets `Level01/02/03` em `Settings/Campaign`,
+   os assets de personagem e as instâncias/prefabs de inimigos pelo Inspector.
+   Não é necessária configuração manual adicional para jogar as cenas salvas.
+
+**Create or Update Three Levels** recompõe as três cenas e os assets, reextraindo
+Jinshi; restaura os layouts de referência e pode sobrescrever personalizações
+nessas cenas. A Sandbox original não é salva/modificada por esse gerador.
+**Start Campaign Walkthrough** percorre por input simulado, sem teleporte,
+pontos forçados ou vidas extras, pausando no início, após 2 e após 5 ervas de
+cada fase. Retomar pelo botão Pause do Editor em cada inspeção; parar Play no fim.
+O menu de build da campanha usa as três cenas, seguidas pela Sandbox para testes.
+
+### Validação desta entrega
+
+- Suíte Play Mode final executada na Unity 6000.5.8f1 em 12/12/2026,
+  11:16:35–11:17:09 (UTC−3): **38/38 aprovados, 0 falhas/ignorados**, 34,42 s.
+  Relatório: `JacqGame/Logs/SandboxPlayModeResults.xml`. Os 30 testes anteriores
+  passaram; oito novos cobrem sequência completa, bloqueio da saída, objetivo
+  e HUD, restart/menu/contabilidade, Jinshi com cinco poses e energia/física,
+  PNGs uniformes/alpha/pés, velocidades/limites terrestres, patrulha aérea e
+  stomp, dano configurável com proteção contra repetição.
+- Execuções intermediárias: 34/38, depois 37/38. Falhas detectaram referências
+  de configuração perdidas ao abrir cenas no gerador; corrigido persistindo os
+  assets antes da abertura e recarregando as referências. A suíte final acima
+  foi executada depois da correção e da revisão dos layouts.
+- **Aba Game em Play Mode / 1920×1080:** percurso completo das três fases por
+  A/D/Espaço simulados, sem teleporte, pontuação forçada ou vidas extras.
+  Conferidos Maomao/Jinshi/Maomao, progresso 3/4/5, checkpoints, plataformas,
+  dano com perda de coração/piscar, recuperação por chocolate e transições.
+  Coletadas todas as 15 ervas; vitória na terceira saída com 1.500 pontos e
+  duas vidas. Os limites da câmera permaneceram dentro da arte em todo o
+  percurso. Registro: `JacqGame/Logs/CampaignWalkthrough.txt`.
+- No primeiro percurso uma erva sob uma plataforma deixou a automação esperando
+  sobre ela; redistribuídas as ervas fora da projeção das plataformas nas novas
+  fases e repetido o percurso completo. A Sandbox não foi alterada.
+- Corrida, consumo de energia, pulo e Hurt do Jinshi foram exercitados pelo
+  teste com input real no Play Mode. O percurso visual caminhou/pulou; não foi
+  usado para afirmar cobertura visual de exaustão de energia.
+- **Build Windows x64 Development executado:** `Succeeded; errors=0; warnings=0`.
+  Saída `JacqGame/Builds/Campaign/JacqGame.exe`, relatório
+  `JacqGame/Logs/CampaignBuildResult.txt`. Inclui as três fases em ordem e a
+  Sandbox depois delas; a Sandbox não faz parte da sequência da campanha.
+  O executável foi compilado, mas não foi percorrido separadamente nesta entrega;
+  a validação visual completa ocorreu no Editor em Play Mode.
+- Auditoria SHA-256 contra o estado inicial desta sessão: **Sandbox original
+  idêntica byte a byte; nenhum .meta preexistente ou imagem anterior alterado**.
+  Prefab original do player, controller/clips da Maomao, configurações globais
+  de câmera/renderização e Packages preservados. Ao final, apenas
+  `EditorBuildSettings.asset` mudou em ProjectSettings; alterações temporárias
+  do Test Runner em PlayerSettings não permaneceram após o build.
+- Divergência URP anteriormente investigada permanece: manifest 17.6.0 e lock
+  17.5.0. Nenhuma dependência foi atualizada; não houve erro/aviso no build atual.
+
+### Arquivos e preservação
+
+Novos scripts: `CharacterDefinition`, `CharacterAppearance`, `LevelDefinition`,
+`LevelObjective`, `AirPatrolEnemy2D`, `CampaignBuilder`; novos testes:
+`CampaignTests`, `CampaignEnemyTests`. Novos assets: três cenas de campanha,
+cinco PNGs Jinshi, cinco clips, dois CharacterDefinitions, três LevelDefinitions,
+um AnimatorOverrideController e três prefabs de inimigos, com novos .meta.
+
+Scripts existentes ajustados: `GameSession`, `PlayerLifeController`,
+`EnemyContact2D`, `PatrolEnemy2D`, `LevelFlowController`, `LevelExit2D`,
+`HUDPresenter`, `SessionUI`, `PlayerPoseBuilder`, `SandboxPresentationWalkthrough`.
+`EditorBuildSettings.asset` passa a listar a campanha primeiro e a Sandbox depois.
+Documentação atualizada neste arquivo e em `ART_SOURCES.md`.
+
+Sem dependências novas, parallax, troca em gameplay, inventário, alquimia ou
+diálogos. Os cenários continuam placeholders e as poses têm um frame cada.
+
+
+## Sandbox integrada: vila, energia e coletáveis (12/12/2026)
+
+Esta seção substitui as pendências anteriores sobre escala visual e buraco X=9..12.
+Lidos AGENTS.md, REQUIREMENTS.md e este planejamento antes da implementação.
+Branch `luan` confirmada lendo `.git/HEAD`; **nenhuma operação Git executada**.
+
+### Resultado e parâmetros
+
+- A escala visual **1,1875** já estava aplicada ao filho `Character Visual`
+  (25% acima de 0,95); foi mantida sem novo aumento cumulativo. Posição local
+  (0; -0,7; 0), pivot dos pés, cinco poses e flipX preservados. O menu de
+  extração de poses agora também mantém essa escala ao reaplicar.
+- Rigidbody2D, CapsuleCollider2D, root transform, velocidades 5/8, impulso 12 e
+  gravidade 3 permaneceram iguais. A hitbox 0,8×1,4 cobre o tronco; cabelo,
+  laços e laterais da roupa podem excedê-la visualmente. Os pés da hitbox e da
+  arte continuam na mesma base; não foi aumentada a física para incluir adornos.
+- Adicionado `Test Geometry/Village Solid Ground`, collider em (10,5; -0,5),
+  tamanho (3,02; 1), topo Y=0 e material do chão existente. A pequena sobreposição
+  lateral evita frestas. **X=9..12 agora é chão sólido**, coerente com a grama.
+  A zona de queda continua existindo como proteção fora do percurso.
+- As três plataformas de teste mantêm posição, tamanho e colliders; somente
+  seus renderers cinzas foram ocultos e substituídos por filhos com madeira
+  bordô/dourada. Câmera 6,5, seus limites e background (escala 2,1 e posição
+  13; 5,292; 5) preservados.
+- **Ervas** substituem os itens de pontos: cada uma mantém 100 pontos/1 item.
+  **Chocolate** substitui as duas curas: +1 vida, máximo 3, sem pontos/itens.
+  **Frasco fictício**: +40 energia, sem pontos/itens. Dois exemplos em X=5,5
+  e X=20,5, Y=0,65. Cura/energia cheias não desperdiçam o respectivo item;
+  OnTriggerStay permite coletá-lo depois de perder o recurso ainda em contato.
+- Prefabs reutilizáveis novos: `HerbCollectible`, `ChocolateCollectible` e
+  `EnergyVialCollectible`. Os prefabs antigos de coleta e cura também receberam
+  os visuais novos, preservando GUIDs e instâncias já usadas na cena/testes.
+- Checkpoint existente reutilizado: lanterna oriental em um filho visual, com
+  realce ao ativar. SpawnOffset e lógica de respawn mantidos. O root/collider
+  do marcador não foi escalado para acompanhar a decoração.
+- Novos sprites transparentes em `Assets/Sprites/Art/VillageProps/`: Chocolate,
+  Herb, EnergyVial, Lantern e Platform. Skill **imagegen**, ferramenta built-in;
+  prompts e origem registrados em `ART_SOURCES.md`. Reduzidos por vizinho mais
+  próximo, importados com **Sprite/Single, Point, Compression None, PPU 64,
+  sem mipmaps**. Nenhum PNG anterior foi alterado.
+
+### Energia modular
+
+`PlayerEnergy` não conhece nome/personagem, input, sprites, HUD ou sessão.
+O motor consulta a disponibilidade de corrida e atualiza o recurso no tempo de
+física. Sem o componente, mantém a corrida anterior, permitindo reutilização.
+
+| Campo no Inspector | Padrão | Comportamento |
+| --- | --- | --- |
+| Maximum | 100 | Capacidade e energia inicial |
+| Sprint Cost Per Second | 20 | Consumo durante deslocamento em corrida |
+| Recovery Per Second | 8 | Recuperação ao andar, parar ou escalar |
+| Resume Sprint At | 20 | Limiar para voltar a correr depois de esgotar |
+| Energy Amount no coletável | 40 | Recuperação instantânea do frasco |
+
+Corrida sem energia vira caminhada; pulo e escalada continuam disponíveis.
+O limiar evita alternância rápida entre Run/Walk com Shift pressionado. O recurso
+é limitado a 0..Maximum, emite Changed para integração e congela com a pausa.
+Uma nova cena/partida inicia cheio; respawn dentro da mesma cena mantém o
+recurso corrente. A coleta usa os mesmos eventos/feedback/áudio existentes.
+
+### HUD e organização
+
+Mantidos os três corações, pontos e itens. Adicionados barra e valor numérico
+de energia no canto superior direito. Os três cartões usam fundo bordô escuro,
+contorno dourado, texto creme e energia verde-jade para contraste com céu/nuvens.
+Menus e botões receberam as mesmas cores. Layout por âncoras, CanvasScaler
+existente de referência 1280×720, validado renderizando em **1920×1080**.
+
+`VillageSandboxBuilder.Apply` / menu **JacqGame > Sandbox > Apply Village Gameplay
+Upgrade** compõe a cena de forma aditiva e reaplicável: configura arte/prefabs,
+energia, chão, referências de HUD e inscrição dos novos coletáveis no áudio.
+Os PNGs finais já existem; nenhuma geração de imagem é necessária para abrir
+o projeto ou repetir a configuração. Não foram adicionadas dependências.
+
+### Verificações executadas e limites
+
+- Primeira suíte: **28/29 aprovados**. A única falha esperava sete coletáveis
+  fixos; a cena passou a ter nove com os frascos. Corrigido o teste para comparar
+  a quantidade restaurada com a quantidade inicial, preservando sua finalidade.
+- Suíte final na Unity 6000.5.8f1: **30/30 aprovados, 0 falhas/ignorados**,
+  duração 24,10 s, 12/12/2026 às 10:39–10:40 (UTC−3).
+  `Logs/SandboxPlayModeResults.xml`. Os 23 testes existentes foram executados;
+  adicionados seis testes de energia/cura e um de chão sólido/HUD. Cobertura:
+  consumo/recuperação/limites, limiar de exaustão, andar/pular com Shift e energia
+  zero, pausa, frasco em cheio/restauração única, chocolate, corações, dano,
+  invulnerabilidade, respawn/checkpoint, restart, pontuação, inimigos e vitória.
+- **Aba Game / Play Mode / Full HD 1920×1080:** percurso por input real simulado,
+  sem teletransportes, vidas extras ou dano forçado. Partida em X=-5,5, inspeções
+  em X=-8,20, 7,56, 18,92, 31,42 e vitória em X=32,32. Contato com o inimigo
+  reduziu um coração; chocolate restaurou o terceiro; ervas pontuaram; checkpoint
+  gravou (7,5; 1,6). Corrida no trecho central consumiu energia, chegando a 78,4
+  após a parada; frasco de X=20,5 restaurou até 100 e desapareceu. Vitória:
+  **3 vidas, 200 pontos, 2 ervas, 100 energia**, um frasco restante. Outras ervas
+  foram ultrapassadas durante o salto; o objetivo não exigia coletar todas.
+  Registro: `Logs/SandboxPresentationWalkthrough.txt`. Nenhum viewport escapou
+  da imagem. A confirmação de respawn e energia zero foi automatizada em Play
+  Mode; não se alega queda natural no antigo buraco, que já é sólido.
+- **Build Windows x64 executado e concluído: Succeeded; errors=0; warnings=0.**
+  `Builds/Sandbox/JacqGame.exe`, resultado em `Logs/SandboxBuildResult.txt`.
+  Executável aberto e interface observada em Full HD. O percurso detalhado
+  documentado acima foi feito no Editor, não atribuído ao executável.
+- A primeira tentativa de automação batch encerrou antes de compilar (código 1).
+  O trabalho foi aplicado e testado pelo Editor aberto pela Unity Hub.
+- Conferência por hashes/blocos serializados: `.meta` anteriores, PNGs originais
+  e poses, animações/controllers, scripts de inimigos, Rigidbody/collider/root
+  do jogador, blocos de câmera/background e dependências foram preservados.
+- Durante o build (10:43), a Unity também regravou automaticamente
+  `Assets/Settings/DefaultVolumeProfile.asset`,
+  `Assets/Settings/UniversalRenderPipelineGlobalSettings.asset`,
+  `Assets/Settings/UniversalRP.asset` e `ProjectSettings/ProjectSettings.asset`.
+  Seus hashes diferem da linha de base e não se trata somente de finais de linha.
+  Esses quatro arquivos entram na lista de modificados para revisão; não houve
+  edição manual deles nem atualização dos pacotes. Não foi feita restauração
+  especulativa de campos serializados. O build terminou sem avisos e o executável
+  foi observado funcionando com o novo HUD em Full HD.
+- Divergência URP anterior permanece: manifest pede 17.6.0 e lock registra 17.5.0.
+  Não foram feitas atualizações de pacotes; testes/build passaram com o ambiente
+  instalado. Inimigos, área de escalada, perigo e saída ainda usam parte da
+  geometria provisória de teste. Sem parallax, inventário, alquimia, NPCs ou fases novas.
+
+### Execução manual
+
+1. Abrir o projeto `JacqGame/` na Unity **6000.5.8f1** e a cena
+   `Assets/Scenes/Sandbox/Sandbox.unity`. Não reconstruir a cena original.
+2. Na aba **Game**, selecionar **Full HD (1920x1080)**, entrar em Play e iniciar
+   nova partida. A/D ou setas andam; Shift corre; Espaço pula; W/S escala; ESC pausa.
+3. Tocar lateralmente o inimigo roxo à esquerda, voltar para o chocolate em X=-4
+   e observar a cura limitada a três. Ervas mantêm pontos/contagem; lanternas
+   ativam checkpoints. O trecho X=9..12 pode ser atravessado no piso.
+4. Correr para consumir energia, parar/andar para recuperar e tocar nos frascos
+   roxos para +40. Sem energia, manter Shift e confirmar que ainda pode andar/pular.
+5. Chegar à saída em X=33 para vitória. Menu de pausa permite reiniciar/retornar.
+   Para repetir a travessia assistida, usar **Start Presentation Walkthrough** e
+   despausar o Editor a cada parada. Para testes, **Run All Play Mode Tests**.
+6. Para Windows, executar `JacqGame/Builds/Sandbox/JacqGame.exe`, mantendo a pasta
+   `_Data`, UnityPlayer.dll e demais arquivos do build juntos. Não há configuração
+   manual pendente. Personalização dos recursos fica no PlayerEnergy do prefab,
+   dos efeitos nos Collectible2D e dos visuais nos respectivos filhos.
+
 ## Poses provisórias da personagem jogável (07/12/2026)
 
 Consultados AGENTS.md, REQUIREMENTS.md e este histórico. Branch `luan` confirmada

@@ -11,6 +11,8 @@ namespace JacqGame.Player
     public sealed class EnemyContact2D : MonoBehaviour
     {
         [SerializeField] private bool canBeStomped = true;
+        [SerializeField, Min(1)] private int contactDamage = 1;
+        public int ContactDamage => Mathf.Max(1, contactDamage);
         [SerializeField, Min(0)] private int defeatScore = 200;
         [SerializeField, Min(0.1f)] private float bounceSpeed = 8f;
         [SerializeField, Min(0)] private float topTolerance = 0.2f;
@@ -48,7 +50,7 @@ namespace JacqGame.Player
                 Defeated?.Invoke();
                 // Inactive enemies are reset by scene reload; scene audio observes the event.
             }
-            else life.TakeDamage(enemy.center);
+            else life.TakeDamage(enemy.center, false, ContactDamage);
         }
 
         private void Reset()

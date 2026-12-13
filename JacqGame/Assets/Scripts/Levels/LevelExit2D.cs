@@ -12,6 +12,7 @@ namespace JacqGame.Levels
             var player = other.GetComponentInParent<PlayerLifeController>();
             if (player != null && player.Session == flow.Session) flow.CompleteLevel();
         }
+        private void OnTriggerStay2D(Collider2D other) => OnTriggerEnter2D(other);
         private void Reset() { GetComponent<BoxCollider2D>().isTrigger = true; }
     }
 }

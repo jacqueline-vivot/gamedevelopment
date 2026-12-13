@@ -1,0 +1,19 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 7e68aeb961c66de4e9e3e7498c12ef4c, type: 3}
+  m_Name: Jinshi
+  m_EditorClassIdentifier: JacqGame.Runtime::JacqGame.Player.CharacterDefinition
+  displayName: Jinshi
+  controller: {fileID: 22100000, guid: cb048d19e24f7194eac9672e49cda604, type: 2}
+  idle: {fileID: 21300000, guid: 409a7ba3f7c60f24d9b30958cdfa8e23, type: 3}
+  visualScale: {x: 1.1875, y: 1.1875, z: 1}
+  feetOffset: {x: 0, y: -0.7, z: 0}

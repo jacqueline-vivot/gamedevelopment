@@ -10,6 +10,7 @@ namespace JacqGame.Levels
     {
         [SerializeField] private Vector2 spawnOffset = new Vector2(0f, 1f);
         [SerializeField] private UnityEvent onActivated = new UnityEvent();
+        [SerializeField] private SpriteRenderer marker;
         private bool activated;
         private void OnTriggerEnter2D(Collider2D other)
         {
@@ -18,7 +19,7 @@ namespace JacqGame.Levels
             life.SetCheckpoint((Vector2)transform.position + spawnOffset);
             if (activated) return;
             activated = true;
-            var visual = GetComponent<SpriteRenderer>();
+            var visual = marker != null ? marker : GetComponent<SpriteRenderer>();
             if (visual != null) visual.color = Color.white;
             onActivated.Invoke();
         }

@@ -6,6 +6,15 @@ EditorBuildSettings:
   serializedVersion: 2
   m_Scenes:
   - enabled: 1
+    path: Assets/Scenes/Campaign/PalaceInvestigation.unity
+    guid: 1d05f02464067c44fbb493eb7e4fff73
+  - enabled: 1
+    path: Assets/Scenes/Campaign/OutsideExploration.unity
+    guid: a8b323aa52edb584b90dfa65fb9cf7fa
+  - enabled: 1
+    path: Assets/Scenes/Campaign/PalaceReturn.unity
+    guid: c60eeca09a90107458cf97f8fa0f8278
+  - enabled: 1
     path: Assets/Scenes/Sandbox/Sandbox.unity
     guid: 9659259d2edd76647b70e7e7a2c48391
   - enabled: 1

@@ -78,6 +78,29 @@ namespace JacqGame.Tests
         private static IEnumerator Tick() { yield return new WaitForSecondsRealtime(0.15f); }
 
         [UnityTest]
+        public IEnumerator SolidVillageFloorAndEnergyHudStayAligned()
+        {
+            yield return StartGame();
+            var ground = GameObject.Find("Village Solid Ground").GetComponent<BoxCollider2D>();
+            Assert.That(ground.bounds.min.x, Is.LessThanOrEqualTo(9));
+            Assert.That(ground.bounds.max.x, Is.GreaterThanOrEqualTo(12));
+            Assert.That(ground.bounds.max.y, Is.EqualTo(0).Within(0.001f));
+            MoveTo(new Vector2(10.5f, 0.72f)); yield return Tick();
+            Assert.That(Life.GetComponent<PlayerController2D>().IsGrounded, Is.True);
+            Assert.That(session.Lives, Is.EqualTo(3));
+            var energy = Life.GetComponent<PlayerEnergy>();
+            var fill = GameObject.Find("Energy fill").GetComponent<Image>();
+            energy.Tick(2, true); Assert.That(fill.rectTransform.anchorMax.x, Is.EqualTo(0.6f).Within(0.01f));
+            Assert.That(GameObject.Find("Energy label").GetComponent<Text>().text, Does.Contain("60"));
+            energy.Restore(40); Assert.That(fill.rectTransform.anchorMax.x, Is.EqualTo(1));
+            Canvas.ForceUpdateCanvases();
+            var corners = new Vector3[4]; fill.rectTransform.GetWorldCorners(corners);
+            foreach (var corner in corners)
+                Assert.That(RectTransformUtility.RectangleContainsScreenPoint((RectTransform)fill.canvas.transform,
+                    RectTransformUtility.WorldToScreenPoint(null, corner)), Is.True);
+        }
+
+        [UnityTest]
         public IEnumerator HeartsUpdateImmediatelyForDamageAndHealing()
         {
             yield return StartGame();
@@ -144,6 +167,7 @@ namespace JacqGame.Tests
         public IEnumerator CollectOnceRespawnRetainsItemsAndRestartResetsLevel()
         {
             yield return StartGame();
+            int initialPickupCount = Object.FindObjectsByType<Collectible2D>().Length;
             var item = Object.FindObjectsByType<Collectible2D>().Single(c => c.name == "Collectible 1");
             MoveTo(item.transform.position);
             yield return Tick();
@@ -160,7 +184,7 @@ namespace JacqGame.Tests
             Assert.That(session.Score, Is.Zero);
             Assert.That(session.Items, Is.Zero);
             Assert.That(session.Lives, Is.EqualTo(2));
-            Assert.That(Object.FindObjectsByType<Collectible2D>().Length, Is.EqualTo(7));
+            Assert.That(Object.FindObjectsByType<Collectible2D>().Length, Is.EqualTo(initialPickupCount));
         }
 
         [UnityTest]

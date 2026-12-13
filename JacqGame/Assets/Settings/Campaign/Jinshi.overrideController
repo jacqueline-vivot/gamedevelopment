@@ -1,0 +1,21 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!221 &22100000
+AnimatorOverrideController:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_Name: Jinshi
+  m_Controller: {fileID: 9100000, guid: 85544a14d0e87224fb42afdf5ff567ca, type: 2}
+  m_Clips:
+  - m_OriginalClip: {fileID: 7400000, guid: 682aeb1af240abb44a53efcee5f98028, type: 2}
+    m_OverrideClip: {fileID: 7400000, guid: 33cabbf294d42134c94cc498ab7183aa, type: 2}
+  - m_OriginalClip: {fileID: 7400000, guid: 487697337e5af374b9405b87a3ab4489, type: 2}
+    m_OverrideClip: {fileID: 7400000, guid: 5137bef17e2f33443a29ac52e3478589, type: 2}
+  - m_OriginalClip: {fileID: 7400000, guid: 55ccf25bb2193fc479c8171009f88fca, type: 2}
+    m_OverrideClip: {fileID: 7400000, guid: 106fb45f5ca89a640bd4f786ab649ddb, type: 2}
+  - m_OriginalClip: {fileID: 7400000, guid: f997cf941e00c6240ae8cb97d399ce0b, type: 2}
+    m_OverrideClip: {fileID: 7400000, guid: 34807d29f46f10545bb0c882cfdd751a, type: 2}
+  - m_OriginalClip: {fileID: 7400000, guid: 4fc497c6b06d6014a915e7707457431b, type: 2}
+    m_OverrideClip: {fileID: 7400000, guid: 69900d8274b7f034ea59a602fa6d2778, type: 2}

@@ -1,5 +1,6 @@
 using JacqGame.Core;
 using JacqGame.Levels;
+using JacqGame.Player;
 using UnityEngine;
 using UnityEngine.Events;
 using UnityEngine.EventSystems;
@@ -13,6 +14,7 @@ namespace JacqGame.UI
     {
         [SerializeField] private LevelFlowController flow;
         [SerializeField] private GameAudio audioService;
+        [SerializeField] private PlayerEnergy playerEnergy;
         private GameSession session;
         private GameObject panel;
         private Text title, volumes;
@@ -39,13 +41,15 @@ namespace JacqGame.UI
             hudRect.anchorMax = Vector2.one;
             hudRect.sizeDelta = new Vector2(-40, 60);
             hudRect.anchoredPosition = new Vector2(0, -35);
-            gameObject.AddComponent<HUDPresenter>().Bind(session, hud);
+            gameObject.AddComponent<HUDPresenter>().Bind(session, hud, playerEnergy, flow.Objective, flow.LevelTitle);
             Label(canvasObject.transform, "A/D ou setas: mover | Shift: correr | Espaco: pular | W/S: escalar | ESC: pausa",
                 new Vector2(0, -330), new Vector2(1230, 40), 20);
             panel = new GameObject("Session Panel", typeof(RectTransform), typeof(Image));
             Place(panel, canvasObject.transform, Vector2.zero, new Vector2(650, 580));
-            panel.GetComponent<Image>().color = new Color(0.12f, 0.12f, 0.12f, 0.98f);
+            panel.GetComponent<Image>().color = new Color(0.15f, 0.08f, 0.10f, 0.97f);
+            panel.AddComponent<Outline>().effectColor = new Color(0.73f, 0.52f, 0.24f);
             title = Label(panel.transform, "Sandbox tecnica", new Vector2(0, 230), new Vector2(620, 65), 32);
+            title.resizeTextForBestFit = true; title.resizeTextMinSize = 18; title.resizeTextMaxSize = 32;
             start = Button(panel.transform, "Iniciar nova partida", 150, flow.StartGame);
             resume = Button(panel.transform, "Continuar", 90, flow.Resume);
             restart = Button(panel.transform, "Reiniciar fase", 30, flow.RestartLevel);
@@ -77,7 +81,7 @@ namespace JacqGame.UI
             panel.SetActive(state != SessionState.Playing);
             title.text = state switch
             {
-                SessionState.Menu => "Sandbox tecnica",
+                SessionState.Menu => flow.LevelTitle,
                 SessionState.Paused => "Pausa",
                 SessionState.GameOver => "Game Over",
                 SessionState.Victory => "Vitoria!",
@@ -101,7 +105,7 @@ namespace JacqGame.UI
             label.text = text;
             label.fontSize = fontSize;
             label.alignment = TextAnchor.MiddleCenter;
-            label.color = Color.white;
+            label.color = new Color(1f, 0.92f, 0.73f);
             label.raycastTarget = false;
             return label;
         }
@@ -109,7 +113,7 @@ namespace JacqGame.UI
         {
             var item = new GameObject(text, typeof(RectTransform), typeof(Image), typeof(Button));
             Place(item, parent, new Vector2(x, y), new Vector2(width, 48));
-            item.GetComponent<Image>().color = new Color(0.35f, 0.35f, 0.35f);
+            item.GetComponent<Image>().color = new Color(0.20f, 0.36f, 0.28f);
             Label(item.transform, text, Vector2.zero, new Vector2(width, 48), 22);
             var button = item.GetComponent<Button>();
             button.onClick.AddListener(action);

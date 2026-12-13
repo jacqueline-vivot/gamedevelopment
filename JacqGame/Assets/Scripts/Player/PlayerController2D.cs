@@ -30,6 +30,8 @@ namespace JacqGame.Player
         private Rigidbody2D body;
         private CapsuleCollider2D bodyCollider;
         private PlayerInputReader input;
+        private PlayerEnergy energy;
+        private bool sprinting;
         private double lastGroundedAt = double.NegativeInfinity;
         private bool climbRequiresRelease;
         private double externalMotionUntil;
@@ -52,7 +54,7 @@ namespace JacqGame.Player
         public bool IsGrounded { get; private set; }
         public bool IsClimbing { get; private set; }
         public event System.Action Jumped;
-        public bool IsRunning => input != null && input.SprintHeld && Mathf.Abs(body.linearVelocity.x) > 0.1f;
+        public bool IsRunning => sprinting && Mathf.Abs(body.linearVelocity.x) > 0.1f;
 
         public void Teleport(Vector2 position)
         {
@@ -66,6 +68,7 @@ namespace JacqGame.Player
             body = GetComponent<Rigidbody2D>();
             bodyCollider = GetComponent<CapsuleCollider2D>();
             input = GetComponent<PlayerInputReader>();
+            energy = GetComponent<PlayerEnergy>();
             body.constraints |= RigidbodyConstraints2D.FreezeRotation;
             body.gravityScale = gravityScale;
         }
@@ -80,7 +83,12 @@ namespace JacqGame.Player
             }
 
             // Do not overwrite the impact velocity with input on the next physics tick.
-            if (Time.timeAsDouble < externalMotionUntil) return;
+            if (Time.timeAsDouble < externalMotionUntil)
+            {
+                sprinting = false;
+                if (energy != null) energy.Tick(Time.fixedDeltaTime, false);
+                return;
+            }
 
             Vector2 movement = input.Move;
             IsGrounded = CheckGround();
@@ -98,7 +106,9 @@ namespace JacqGame.Player
                 lastGroundedAt = Time.timeAsDouble;
 
             body.gravityScale = IsClimbing ? 0f : gravityScale;
-            float speed = input.SprintHeld ? runSpeed : walkSpeed;
+            sprinting = input.SprintHeld && Mathf.Abs(movement.x) > 0.1f && !IsClimbing && (energy == null || energy.CanSprint);
+            float speed = sprinting ? runSpeed : walkSpeed;
+            if (energy != null) energy.Tick(Time.fixedDeltaTime, sprinting && Mathf.Abs(body.linearVelocity.x) > 0.1f);
             body.linearVelocity = new Vector2(movement.x * speed,
                 IsClimbing ? movement.y * climbSpeed : body.linearVelocity.y);
 
@@ -152,6 +162,7 @@ namespace JacqGame.Player
 
         private void ResetMotion()
         {
+            sprinting = false;
             IsGrounded = IsClimbing = false;
             climbRequiresRelease = false;
             externalMotionUntil = 0;

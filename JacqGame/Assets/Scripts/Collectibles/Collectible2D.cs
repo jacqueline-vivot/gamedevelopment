@@ -1,5 +1,7 @@
 using System;
 using JacqGame.Health;
+using JacqGame.Player;
+using JacqGame.Core;
 using UnityEngine;
 using UnityEngine.Events;
 
@@ -12,6 +14,7 @@ namespace JacqGame.Collectibles
         [SerializeField, Min(0)] private int itemCount = 1;
         [Tooltip("Positive values turn this into a healing pickup. It is kept when life is already full.")]
         [SerializeField, Min(0)] private int healingLives;
+        [SerializeField, Min(0f)] private float energyAmount;
         [SerializeField] private UnityEvent onCollected = new UnityEvent();
         public event Action<Vector3> Collected;
         private bool consumed;
@@ -21,14 +24,20 @@ namespace JacqGame.Collectibles
         }
         private void OnTriggerStay2D(Collider2D other)
         {
-            if (healingLives > 0) TryCollect(other.GetComponentInParent<PlayerLifeController>());
+            if (healingLives > 0 || energyAmount > 0) TryCollect(other.GetComponentInParent<PlayerLifeController>());
         }
         private void TryCollect(PlayerLifeController life)
         {
-            if (consumed || life == null || life.Session == null) return;
+            if (consumed || life == null || life.Session == null || life.Session.State != SessionState.Playing) return;
             if (healingLives > 0)
             {
                 if (!life.Session.Heal(healingLives)) return;
+                if (points > 0 || itemCount > 0) life.Session.Collect(points, itemCount);
+            }
+            else if (energyAmount > 0)
+            {
+                var energy = life.GetComponent<PlayerEnergy>();
+                if (energy == null || !energy.Restore(energyAmount)) return;
                 if (points > 0 || itemCount > 0) life.Session.Collect(points, itemCount);
             }
             else if (!life.Session.Collect(points, itemCount)) return;
@@ -39,9 +48,16 @@ namespace JacqGame.Collectibles
             var flash = new GameObject("Collection feedback");
             flash.transform.position = transform.position;
             flash.transform.localScale = transform.lossyScale;
-            var source = GetComponent<SpriteRenderer>();
+            SpriteRenderer source = null;
+            foreach (var candidate in GetComponentsInChildren<SpriteRenderer>())
+                if (candidate.enabled) { source = candidate; break; }
             var renderer = flash.AddComponent<SpriteRenderer>();
-            if (source != null) { renderer.sprite = source.sprite; renderer.color = Color.white; }
+            if (source != null)
+            {
+                renderer.sprite = source.sprite; renderer.color = Color.white;
+                renderer.sortingOrder = source.sortingOrder + 1;
+                flash.transform.localScale = source.transform.lossyScale;
+            }
             flash.AddComponent<CollectionFeedback>();
             gameObject.SetActive(false);
         }

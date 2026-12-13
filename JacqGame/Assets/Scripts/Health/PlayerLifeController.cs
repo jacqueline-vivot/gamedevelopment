@@ -44,7 +44,7 @@ namespace JacqGame.Health
 
         public bool TakeDamage() => TakeDamage((Vector2)transform.position + Vector2.left);
 
-        public bool TakeDamage(Vector2 impactPosition, bool returnToCheckpoint = false)
+        public bool TakeDamage(Vector2 impactPosition, bool returnToCheckpoint = false, int amount = 1)
         {
             if (Session == null || Session.State != SessionState.Playing || processingDamage) return false;
             // Falling must still return a protected player to safety. It must not charge
@@ -56,7 +56,7 @@ namespace JacqGame.Health
             }
             processingDamage = true;
             protectedUntil = Time.timeAsDouble + invulnerabilitySeconds;
-            Session.LoseLife();
+            Session.LoseLife(amount);
             onDamage.Invoke();
             Damaged?.Invoke();
             if (Session.Lives == 0)

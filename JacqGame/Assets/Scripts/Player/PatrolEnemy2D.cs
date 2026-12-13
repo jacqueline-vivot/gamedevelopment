@@ -8,11 +8,21 @@ namespace JacqGame.Player
         [SerializeField] private Vector2 leftPoint = new Vector2(13f, 0.6f);
         [SerializeField] private Vector2 rightPoint = new Vector2(18f, 0.6f);
         [SerializeField, Min(0f)] private float speed = 2f;
+        [SerializeField] private bool useSpawnRelativeRange;
+        [SerializeField, Min(0f)] private float patrolDistance = 4f;
         [SerializeField] private Animator animator;
         private Rigidbody2D body;
         private EnemyGroundMovement2D movement;
         private bool goingRight = true;
-        private void Awake() { body = GetComponent<Rigidbody2D>(); movement = GetComponent<EnemyGroundMovement2D>(); }
+        private void Awake()
+        {
+            body = GetComponent<Rigidbody2D>(); movement = GetComponent<EnemyGroundMovement2D>();
+            if (useSpawnRelativeRange)
+            {
+                leftPoint = body.position + Vector2.left * patrolDistance * 0.5f;
+                rightPoint = body.position + Vector2.right * patrolDistance * 0.5f;
+            }
+        }
         private void FixedUpdate()
         {
             Vector2 target = goingRight ? rightPoint : leftPoint;
