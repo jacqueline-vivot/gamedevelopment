@@ -22,10 +22,19 @@ namespace JacqGame.Levels
         [SerializeField, Min(1)] private int startingLives = 3;
         [SerializeField] private LevelDefinition definition;
         [SerializeField] private LevelObjective objective;
+        [Header("Optional antidote finale")]
+        [SerializeField] private Transform jinshi;
+        [SerializeField] private Transform bench;
+        [SerializeField] private Sprite antidote;
+        public Sprite Antidote => antidote;
+        public bool HasBench => bench != null;
+        public bool AtBench => HasBench && Vector2.Distance(player.transform.position, bench.position) <= 2.2f;
+        public bool NearJinshi => jinshi != null && Vector2.Distance(player.transform.position, jinshi.position) <= 4f;
+
         public LevelDefinition Definition => definition;
         public LevelObjective Objective => objective;
         public bool CanCompleteLevel => objective == null || objective.IsComplete;
-        public string LevelTitle => definition == null ? "Sandbox tecnica" : definition.Title + " | " +
+        public string LevelTitle => definition == null ? "JacqGame" : definition.Title + " | " +
             (definition.Character != null ? definition.Character.DisplayName : "");
         public GameSession Session => session;
         public bool IsLoading { get; private set; }
@@ -83,7 +92,19 @@ namespace JacqGame.Levels
             session.SetState(SessionState.Menu);
             Load(levelScenes[0], true);
         }
+        private void Update()
+        {
+            if (AtBench && Keyboard.current != null && Keyboard.current.eKey.wasPressedThisFrame)
+                FinishLevel();
+        }
+
         public void CompleteLevel()
+        {
+            // Ordinary exits are automatic. Only E at the bench can finish the finale.
+            if (!HasBench) FinishLevel();
+        }
+
+        private void FinishLevel()
         {
             if (IsLoading || !CanCompleteLevel || session.State != SessionState.Playing) return;
             int index = System.Array.IndexOf(levelScenes, SceneManager.GetActiveScene().path);

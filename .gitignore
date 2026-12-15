@@ -33,3 +33,14 @@
 # Arquivos do sistema
 .DS_Store
 Thumbs.db
+
+# Entrega portátil e projeto Unity. ZIPs locais duplicam o conteúdo da build.
+/JacqGame_Entrega_Backup_*.zip
+/JacqGame-Windows-x64.zip
+!/JacqGame/Assets/**
+!/JacqGame/Packages/**
+!/JacqGame/ProjectSettings/**
+!/00-Build-Windows/
+!/00-Build-Windows/**
+/00-Build-Windows/*_BurstDebugInformation_DoNotShip/
+/00-Build-Windows/*_BackUpThisFolder_ButDontShipItWithYourGame/

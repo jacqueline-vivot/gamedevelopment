@@ -174,6 +174,9 @@ namespace JacqGame.Tests
             float deadline = Time.realtimeSinceStartup + 2;
             while (!enemy.IsDefeated && session.Lives == 3 && Time.realtimeSinceStartup < deadline) yield return null;
             Assert.That(enemy.IsDefeated, Is.True);
+            var art = enemy.GetComponentInChildren<SpriteRenderer>();
+            Assert.That(art.enabled, Is.True);
+            Assert.That(art.sprite.name, Is.EqualTo("BoarDefeated"));
             Assert.That(session.Lives, Is.EqualTo(3));
             Assert.That(session.Score, Is.EqualTo(200));
             Assert.That(body.linearVelocity.y, Is.GreaterThan(0));
@@ -181,6 +184,21 @@ namespace JacqGame.Tests
             Move(new Vector2(-97, 1.3f), new Vector2(0, -2));
             yield return Tick();
             Assert.That(session.Score, Is.EqualTo(200));
+        }
+
+        [UnityTest]
+        public IEnumerator StompShowsDefeatedDogWithoutRestoringContact()
+        {
+            var dog = Prefab("FastGroundEnemy", new Vector2(-97, 0.6f));
+            var art = dog.GetComponentInChildren<SpriteRenderer>();
+            Assert.That(art.sprite.name, Is.EqualTo("ImperialDogIdle"));
+            Move(new Vector2(-97, 2.15f), new Vector2(0, -5));
+            yield return Tick(0.2f);
+            Assert.That(art.enabled, Is.True);
+            Assert.That(art.sprite.name, Is.EqualTo("ImperialDogDefeated"));
+            Assert.That(dog.GetComponent<BoxCollider2D>().enabled, Is.False);
+            Assert.That(session.Score, Is.EqualTo(200));
+            Assert.That(session.Lives, Is.EqualTo(3));
         }
 
         [UnityTest]

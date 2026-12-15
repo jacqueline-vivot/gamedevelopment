@@ -113,6 +113,7 @@ namespace JacqGame.EditorTools
             var originalEnemies = Object.FindObjectsByType<EnemyContact2D>().OrderBy(e => e.name).ToArray();
             var originalCheckpoint = Object.FindAnyObjectByType<Checkpoint2D>();
             var hazards = Object.FindObjectsByType<DamageSource2D>().Where(h => !Field(h, "returnToCheckpoint").boolValue).OrderBy(h => h.name).ToArray();
+            foreach (var hazard in hazards) hazard.gameObject.SetActive(false);
             int herbIndex = 0, platformIndex = 0, enemyIndex = 0, healIndex = 0, energyIndex = 0;
             for (int section = 0; section < 4; section++)
             {
@@ -157,7 +158,7 @@ namespace JacqGame.EditorTools
                     air.transform.position = new Vector3(sectionStart + length / 8, 2.8f, 0);
                 }
                 var vial = energyIndex < originalEnergy.Length ? originalEnergy[energyIndex].gameObject : Prefab("EnergyVialCollectible", parent);
-                vial.transform.position = new Vector3(sectionStart + length / 8 + 8, 0.65f, 0); energyIndex++;
+                vial.transform.position = new Vector3(sectionStart + length / 8 - 6, 0.65f, 0); energyIndex++;
                 if (section < 3)
                 {
                     var checkpoint = section == 0 ? originalCheckpoint.gameObject : Object.Instantiate(originalCheckpoint.gameObject, parent);
@@ -167,9 +168,6 @@ namespace JacqGame.EditorTools
                     recovery.name = "Checkpoint recovery chocolate";
                     recovery.transform.position = checkpoint.transform.position + new Vector3(5, 0.05f, 0);
                 }
-                GameObject hazard = section < hazards.Length ? hazards[section].gameObject : Object.Instantiate(hazards[0].gameObject, parent);
-                hazard.name = section < hazards.Length ? hazard.name : "Danger obstacle " + (section + 1);
-                hazard.transform.position = new Vector3(sectionStart + length / 4 * 0.58f, 0.25f, 0);
             }
             // Existing ladder remains usable as an optional vertical detour in the challenge block.
             GameObject.Find("Climb Area - W S").transform.position = new Vector3(start + length * 0.61f, 2.5f, 0);

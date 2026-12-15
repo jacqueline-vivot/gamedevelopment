@@ -1,4 +1,33 @@
-# Origem dos sprites da vila
+# Créditos e origem dos recursos
+
+## Versão de 15/12/2026
+
+Os caminhos abaixo partem de `JacqGame/Assets/`. Este projeto acadêmico usa Maomao e Jinshi, personagens de *Diários de uma Apotecária* (*The Apothecary Diaries*), obra de Natsu Hyūga. Os créditos de referência não constituem uma licença de redistribuição. A autoria e as permissões das fichas recebidas não foram documentadas individualmente.
+
+| Recurso | Origem e tratamento |
+| --- | --- |
+| Maomao | Ficha local da heroína boticária em `Sprites/Art/`. Cinco poses recortadas, com prefixo Jacq. |
+| Jinshi | Ficha local indicada abaixo. Cinco poses, com Idle também usado pelo NPC. |
+| Vila e jardim | Panoramas fornecidos no projeto, `Vila Imperial em Flor de Cerejeira.png` e `Jardim Imperial entre Cerejeiras e Montanhas.png`. Segmentos reaproveitados na campanha. |
+| Ervas e flores | Quatro PNGs de ervas e uma ficha de flores fornecidos para o jogo. Variações em `Phase01Herbs` e `Phase02Flowers`. |
+| Raízes, bancada e frasco | Recortes da ficha fornecida em 13/12, em `Phase03Roots`. O cenário da ficha não foi utilizado. |
+| Javali, cão imperial e corvo | Oito recortes transparentes da ficha de inimigos fornecida em 15/12. Sprites em `Sprites/Art/Enemies/`. |
+| Plataformas, lanterna, chocolate e frasco de energia | Objetos da vila gerados para o projeto conforme o registro abaixo. |
+
+## Interface
+
+A moldura com flores de cerejeira, o pergaminho e os botões de jade e
+vermelho foram desenhados por código para o projeto. A fonte
+[Spectral SemiBold](https://github.com/google/fonts/tree/main/ofl/spectral)
+é de The Spectral Project Authors (2017), distribuída sob SIL Open Font
+License 1.1. A licença acompanha o [projeto](JacqGame/Assets/Spectral-OFL.txt)
+e a pasta Windows em `Spectral-OFL.txt`.
+
+## Áudio
+
+*Jardim ao Amanhecer* (`Audio/Music/GardenAtDawn.wav`) foi composta e sintetizada por código com assistência do Codex para esta versão. Loop instrumental original de 60 segundos, 96 BPM, escala pentatônica, timbres de flauta e cordas dedilhadas. Sem gravações, samples ou bibliotecas musicais de terceiros.
+
+Os efeitos em `Audio/SFX/` foram sintetizados localmente para pulo, dano, coleta e morte. A derrota dos inimigos reutiliza o efeito de coleta. O jogo usa os controles de volume separados de música e efeitos.
 
 ## Jinshi — extração da ficha local (12/12/2026)
 

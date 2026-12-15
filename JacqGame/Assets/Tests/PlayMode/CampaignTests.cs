@@ -23,10 +23,20 @@ namespace JacqGame.Tests
         private LevelFlowController flow;
         private GameSession session;
         private Keyboard keyboard;
+        private InputSettings originalSettings;
         private PlayerLifeController Life => Object.FindAnyObjectByType<PlayerLifeController>();
         [UnitySetUp]
         public IEnumerator Setup()
         {
+            if (Application.isBatchMode)
+            {
+                // Headless Editor has no focused Game view for the simulated keyboard.
+                originalSettings = InputSystem.settings;
+                var settings = Object.Instantiate(originalSettings);
+                settings.editorInputBehaviorInPlayMode = InputSettings.EditorInputBehaviorInPlayMode.AllDeviceInputAlwaysGoesToGameView;
+                settings.backgroundBehavior = InputSettings.BackgroundBehavior.IgnoreFocus;
+                InputSystem.settings = settings;
+            }
             foreach (var old in Object.FindObjectsByType<GameSession>()) Object.Destroy(old.gameObject);
             Time.timeScale = 1; yield return null;
             yield return SceneManager.LoadSceneAsync(Paths[0]); yield return null;
@@ -36,6 +46,13 @@ namespace JacqGame.Tests
         public IEnumerator Cleanup()
         {
             if (keyboard != null && keyboard.added) InputSystem.RemoveDevice(keyboard);
+            if (originalSettings != null)
+            {
+                var temporary = InputSystem.settings;
+                InputSystem.settings = originalSettings;
+                Object.Destroy(temporary);
+                originalSettings = null;
+            }
             var old = SceneManager.GetActiveScene(); var empty = SceneManager.CreateScene("After campaign tests");
             SceneManager.SetActiveScene(empty); yield return SceneManager.UnloadSceneAsync(old);
             if (session != null) Object.Destroy(session.gameObject); Time.timeScale = 1; yield return null;
@@ -59,6 +76,42 @@ namespace JacqGame.Tests
             yield return Reload(previous);
         }
         [UnityTest]
+        public IEnumerator CampaignVialsAreWalkableAndRedBlocksAreInactive()
+        {
+            var panel = GameObject.Find("Session Panel");
+            Assert.That(panel.GetComponent<Image>().sprite.name, Is.EqualTo("PalaceFrame"));
+            Assert.That(panel.GetComponentInChildren<Text>().font.name, Does.Contain("Spectral"));
+            yield return StartGame();
+            keyboard = InputSystem.AddDevice<Keyboard>("Potion test");
+            for (int i = 0; i < 3; i++)
+            {
+                if (i > 0) yield return Next();
+                var vials = Object.FindObjectsByType<Collectible2D>().Where(c =>
+                    new UnityEditor.SerializedObject(c).FindProperty("energyAmount").floatValue > 0).ToArray();
+                Assert.That(vials.Length, Is.EqualTo(4));
+                foreach (var danger in Object.FindObjectsByType<DamageSource2D>())
+                    Assert.That(new UnityEditor.SerializedObject(danger).FindProperty("returnToCheckpoint").boolValue, Is.True);
+                var energy = Life.GetComponent<PlayerEnergy>();
+                foreach (var vial in vials)
+                {
+                    var point = vial.transform.position;
+                    Life.GetComponent<PlayerController2D>().Teleport(new Vector2(point.x - 2, 0.72f));
+                    Physics2D.SyncTransforms();
+                    energy.Refill();
+                    energy.Tick(3, true);
+                    Assert.That(energy.Current, Is.LessThan(60));
+                    InputSystem.QueueStateEvent(keyboard, new KeyboardState(Key.D));
+                    float deadline = Time.time + 1;
+                    while (vial.gameObject.activeSelf && Time.time < deadline) yield return null;
+                    InputSystem.QueueStateEvent(keyboard, new KeyboardState());
+                    yield return null;
+                    Assert.That(vial.gameObject.activeSelf, Is.False, $"Level {i+1}, vial at {point}");
+                    Assert.That(energy.Current, Is.GreaterThanOrEqualTo(80));
+                }
+            }
+        }
+
+        [UnityTest]
         public IEnumerator CompleteSequenceUsesConfiguredCharactersAndWinsOnlyOnThird()
         {
             yield return StartGame();
@@ -72,6 +125,11 @@ namespace JacqGame.Tests
                 Assert.That(session.LevelItems, Is.Zero); Assert.That(flow.Objective.Progress, Is.Zero);
                 int required = flow.Definition.RequiredItems;
                 Assert.That(flow.Objective.Required, Is.EqualTo(required));
+                string ingredient = new[] { "ERVAS", "FLORES", "RAÍZES" }[i];
+                Assert.That(GameObject.Find("Objective progress").GetComponent<Text>().text,
+                    Does.StartWith($"{ingredient}  0/{required}"));
+                Assert.That(Object.FindObjectsByType<AudioSource>().Any(source =>
+                    source.loop && source.clip != null && source.clip.name == "GardenAtDawn"), Is.True);
                 flow.CompleteLevel(); yield return null;
                 Assert.That(session.IsLevelCommitted, Is.False, "Exit cannot bank or advance before the objective.");
                 session.Collect(100 * required, required); totalScore += 100 * required;
@@ -85,13 +143,59 @@ namespace JacqGame.Tests
                 {
                     Life.GetComponent<PlayerController2D>().Teleport(GameObject.Find("Level Exit").transform.position); Physics2D.SyncTransforms();
                     yield return new WaitForSecondsRealtime(0.15f);
+                    Assert.That(session.State, Is.EqualTo(SessionState.Playing));
+                    Assert.That(GameObject.Find("Story prompt").GetComponent<Text>().text,
+                        Is.EqualTo("Pressione E para preparar o antídoto"));
+                    flow.CompleteLevel();
+                    Assert.That(session.IsLevelCommitted, Is.False);
+                    keyboard = InputSystem.AddDevice<Keyboard>("Preparation test");
+                    InputSystem.QueueStateEvent(keyboard, new KeyboardState(Key.E));
+                    yield return null;
+                    yield return null;
                     Assert.That(session.State, Is.EqualTo(SessionState.Victory));
+                    Assert.That(GameObject.Find("Antidote").GetComponent<Image>().sprite.name, Is.EqualTo("Antidote"));
+                    Assert.That(GameObject.Find("Antidote result").GetComponentInChildren<Text>().text,
+                        Does.Contain("salvaram a pessoa envenenada"));
                     Assert.That(flow.Objective.Progress, Is.EqualTo(required));
                     Assert.That(session.Score, Is.EqualTo(totalScore));
                     flow.CompleteLevel(); Assert.That(session.Score, Is.EqualTo(totalScore));
                 }
             }
         }
+        [UnityTest]
+        public IEnumerator FinaleRequiresLocalRootsAndPreparationAtBench()
+        {
+            yield return StartGame();
+            yield return Next();
+            yield return Next();
+            var npc = GameObject.Find("Jinshi NPC");
+            Assert.That(npc.GetComponent<Collider2D>(), Is.Null);
+            Assert.That(npc.GetComponent<SpriteRenderer>().sprite.name, Is.EqualTo("Jinshi_Idle"));
+            var motor = Life.GetComponent<PlayerController2D>();
+            var prompt = GameObject.Find("Story prompt").GetComponent<Text>();
+            motor.Teleport(npc.transform.position + Vector3.up);
+            yield return null;
+            Assert.That(prompt.text, Does.Contain("flores"));
+            session.Collect(1900, 19);
+            motor.Teleport(GameObject.Find("Level Exit").transform.position);
+            yield return null;
+            Assert.That(prompt.text, Does.Contain("Falta 1 raiz"));
+            keyboard = InputSystem.AddDevice<Keyboard>("Blocked preparation");
+            InputSystem.QueueStateEvent(keyboard, new KeyboardState(Key.E));
+            yield return null;
+            yield return null;
+            Assert.That(session.State, Is.EqualTo(SessionState.Playing));
+            InputSystem.QueueStateEvent(keyboard, new KeyboardState());
+            motor.Teleport(npc.transform.position + Vector3.up);
+            session.Collect(100, 1);
+            yield return null;
+            InputSystem.QueueStateEvent(keyboard, new KeyboardState(Key.E));
+            yield return null;
+            yield return null;
+            Assert.That(session.IsLevelCommitted, Is.False);
+            Assert.That(session.State, Is.EqualTo(SessionState.Playing));
+        }
+
         [UnityTest]
         public IEnumerator ObjectiveCountsActualHerbsAndHudReportsProgress()
         {
@@ -161,12 +265,28 @@ namespace JacqGame.Tests
                     Is.EqualTo(Mathf.Lerp(start,end,(i+1)/4f)).Within(0.05f));
                 var herbs = Object.FindObjectsByType<Collectible2D>().Where(c=>new UnityEditor.SerializedObject(c).FindProperty("itemCount").intValue>0).ToArray();
                 Assert.That(herbs.Length, Is.EqualTo(24));
+                if (phase == 2)
+                {
+                    int index = 0;
+                    foreach (var root in herbs.OrderBy(c => c.transform.position.x))
+                    {
+                        var sprite = root.transform.Find("Village Visual").GetComponent<SpriteRenderer>().sprite;
+                        Assert.That(sprite.name, Is.EqualTo($"Root{index++ % 4 + 1:00}"));
+                        Assert.That(new UnityEditor.SerializedObject(root).FindProperty("points").intValue, Is.EqualTo(100));
+                    }
+                }
                 var recovery = Object.FindObjectsByType<Collectible2D>().Where(c=>new UnityEditor.SerializedObject(c).FindProperty("healingLives").intValue>0).ToArray();
                 Assert.That(recovery.Length, Is.EqualTo(11));
                 foreach(var checkpoint in checkpoints)
                     Assert.That(recovery.Any(c=>Mathf.Abs(c.transform.position.x-checkpoint.transform.position.x-5)<0.1f && c.transform.position.y<1), Is.True,
                         "Checkpoint needs reachable ground recovery before the next encounter.");
                 Assert.That(level.Objective.Required, Is.EqualTo(16 + phase * 2));
+                var foes = Object.FindObjectsByType<EnemyContact2D>();
+                var sprites = foes.Select(e => e.GetComponentInChildren<EnemyVisual2D>()
+                    .GetComponent<SpriteRenderer>().sprite.name).ToArray();
+                Assert.That(sprites.Count(n => n.StartsWith("Boar")), Is.EqualTo(new[] { 8, 1, 0 }[phase]));
+                Assert.That(sprites.Count(n => n.StartsWith("ImperialDog")), Is.EqualTo(new[] { 0, 6, 7 }[phase]));
+                Assert.That(sprites.Count(n => n == "RavenFly"), Is.EqualTo(phase == 0 ? 0 : 3));
                 for(int section=0;section<4;section++)
                 {
                     float min=Mathf.Lerp(start,end,section/4f), max=Mathf.Lerp(start,end,(section+1)/4f);

@@ -1,5 +1,222 @@
 # Planejamento de desenvolvimento
 
+## Revisão final da campanha e dos menus — 15/12/2026
+
+Esta revisão substitui o pacote Windows registrado na seção anterior.
+Nas três cenas da campanha foram desativados os quatro blocos vermelhos por
+fase, incluindo a área de dano. A proteção de queda continua ativa. As
+12 poções de energia ficavam sob plataformas baixas. Cada uma passou 14
+unidades para a esquerda, em chão livre, mantendo Y=0,65. Posições X finais
+arredondadas a duas casas decimais:
+
+| Fase | Poção 1 | Poção 2 | Poção 3 | Poção 4 |
+| --- | ---: | ---: | ---: | ---: |
+| Ervas | 80,67 | 265,02 | 449,37 | 633,71 |
+| Flores | 80,25 | 268,15 | 456,05 | 643,95 |
+| Raízes | 87,39 | 285,18 | 482,97 | 680,75 |
+
+O frasco continua disponível quando a energia está cheia. A regra de
+recuperação de 40 unidades não mudou. A ferramenta de extensão da campanha
+recebeu as mesmas correções de posicionamento e de obstáculos, sem execução
+do gerador. A Sandbox mantém os seus objetos de teste.
+
+A tela inicial, pausa, fim de jogo e vitória compartilham a moldura floral
+e os botões com detalhes dourados. A interface e o HUD usam Spectral SemiBold.
+Licença em `JacqGame/Assets/Spectral-OFL.txt` e no diretório de distribuição.
+
+Play Mode na cópia isolada da Unity 6000.5.8f1 em 15/12: 42 testes aprovados,
+nenhuma falha ou teste ignorado (47,50 s). O teste adicional começa duas
+unidades antes de cada frasco com energia reduzida e caminha sem pular.
+Confere a coleta, o aumento de energia, a ausência dos obstáculos ativos,
+a fonte e a moldura. Relatório local em `JacqGame/Logs/PalaceTests.xml`.
+
+Windows x64 com BuildOptions.None, sem Development Build. Resumo de exportação
+com zero erros e zero avisos em `JacqGame/Logs/PalaceExport.log`. O ZIP final
+contém apenas `00-Build-Windows/` com 201 arquivos. CRC válido e comparação
+byte a byte com os arquivos preparados para publicação. Tamanho de 51.983.391
+bytes. SHA-256 `4194b417926d464405efb2b9eba12f53c71371475ec87f55119c7bdab955c031`.
+
+O executável extraído acionou Iniciar nova partida, passou por Maomao, Jinshi
+e Maomao e preparou o antídoto com E. Vitória com 72 ingredientes, 7.200
+pontos, três vidas e saída 0. Registro em `JacqGame/Builds/PalaceCheck/Player.log`.
+O verificador headless descrito abaixo foi usado novamente. O aviso de descarte
+de ComputeBuffer ao fechar persiste. Aparência final em tela e áudio ouvido
+ficam para conferência manual.
+
+## Entrega Windows x64 — 15/12/2026
+
+Esta seção substitui o estado de entrega descrito no histórico abaixo.
+A versão de produção usa Unity 6000.5.8f1 e BuildOptions.None, com Development
+Build desmarcado. Inclui apenas PalaceInvestigation, OutsideExploration e
+PalaceReturn, nessa ordem. O menu inicial é criado na primeira cena.
+
+- Objetivos definidos em Level01/02/03 com rótulos ERVAS, FLORES e RAÍZES,
+  respectivamente 16, 18 e 20 de 24. Títulos ajustados à história do antídoto.
+  O menu mostra JacqGame, com acentos corrigidos nos controles de som e pulo.
+- Jardim ao Amanhecer, faixa instrumental original de 60 s, ligada ao GameAudio
+  das três fases em loop. Fonte e créditos em ART_SOURCES.md.
+- Os seis prefabs mantêm a arte do javali, do cão imperial e do corvo,
+  movimento por poses e derrota de 0,6 s. Sem mudança no combate ou nos mapas.
+- Para repetir a exportação no Editor, abra o perfil Windows x64, selecione
+  somente as três cenas acima e use uma pasta de saída vazia. O antigo atalho
+  de build de desenvolvimento inclui a Sandbox. Evite regenerar as fases.
+
+### Validação da entrega
+
+Suíte de Play Mode em cópia isolada, sem janelas, com entrada simulada
+configurada para batchmode. 41/41 aprovados em 36,69 s, nenhuma falha ou
+caso ignorado. Inclui dano, respawn, checkpoints, poses e derrota dos inimigos,
+coleta, HUD, vínculo da música, transições, requisitos da bancada e vitória.
+Relatório local em `JacqGame/Logs/Final15.xml`. Exportação com zero erros e
+zero avisos no resumo de build, registrada em `JacqGame/Logs/Export15.log`.
+
+A auditoria dos GUIDs não encontrou duplicatas. Sete referências antigas em
+Renderer2D.asset não foram localizadas no cache atual da URP. Seis pertencem
+a campos de depuração obsoletos e a sétima a m_FallOffLookup, ausente no
+código de runtime do pacote. Não houve indicação de falha de carregamento
+dessas referências na campanha. A configuração de renderização foi preservada.
+
+A pasta `00-Build-Windows/` inclui o executável, dependências do player e
+LEIA-ME.txt. O ZIP `JacqGame-Windows-x64.zip` contém somente essa pasta.
+Validação CRC e comparação SHA-256 dos 199 arquivos após extração concluídas.
+O ZIP de reserva de 13/12 foi preservado sem alterações. Os ZIPs locais,
+cópias de teste, relatórios de execução, caches e saídas intermediárias ficam
+fora da publicação pelo .gitignore. Publicar a pasta da versão Windows junto
+com o projeto Unity e os documentos da raiz.
+
+O executável inclui um verificador de percurso, adicionado na cópia de
+exportação e ativo apenas com `-batchmode -jacqCheckBackup`. O teste chama
+o botão inicial e simula movimento, saltos e E pelo Input System, com passos
+de tempo fixos. A execução normal não ativa esse verificador.
+
+Teste fora do Editor com o executável extraído do ZIP. O menu iniciou a partida,
+Maomao → Jinshi → Maomao completaram 24 coletas por fase e a bancada indicou
+a tecla E. O teste confirmou o frasco e o texto de vitória com 72 itens,
+7.400 pontos e duas vidas. Saída 0. Registro local em
+`JacqGame/Builds/CheckFinal15/Player.log`. Houve um aviso de descarte de
+ComputeBuffer ao sair, sem interrupção da campanha. O teste sem interface
+não avalia renderização, cliques físicos, áudio ouvido ou execução em outro PC.
+
+## Artes e animação simples dos inimigos (15/12/2026)
+
+Ficha PNG fornecida pelo usuário (1448×1086). Em `Assets/Sprites/Art/Enemies/`
+ficaram os oito recortes RGBA em resolução original, sem títulos, molduras
+ou sinais de interrogação. A máscara preserva o interior claro das silhuetas.
+Importação Sprite Single, Point, sem compressão e sem mipmaps.
+
+| Inimigo | Poses e dimensões em pixels | Pivô | PPU |
+| --- | --- | --- | --- |
+| Javali | BoarIdle 226×154, BoarWalk 234×154, BoarDefeated 237×120 | centro inferior | 164 |
+| Cão imperial | ImperialDogIdle 197×169, ImperialDogRun 245×155, ImperialDogDefeated 256×98 | centro inferior | 164 |
+| Corvo | RavenFly 214×165, RavenDefeated 241×79 | centro | 190 |
+
+Nos seis prefabs o filho Enemy Art compensa a escala do corpo para manter
+escala mundial 1×1. A arte terrestre parte da base do collider e o corvo
+fica centrado. A silhueta pode ultrapassar a caixa nas extremidades, sobretudo
+na corrida. Os limites de contato e pisão continuam os originais.
+
+EnemyVisual2D lê o deslocamento horizontal para orientar e trocar as poses,
+com oscilação vertical em passos de pixel. Após o pisão, o evento Defeated
+mostra a pose final por 0,6 s de jogo com o collider já desligado. Sem novos
+clips ou mudanças no Animator. Os utilitários de Editor foram adaptados à
+arte filha sem regenerar cenas. Não executar os geradores para jogar.
+
+Fases 1/2/3 em ordem de javalis, cães e corvos: 8/0/0, 1/6/3 e 0/7/3.
+Na Sandbox, o estático e a patrulha são javalis e o perseguidor é um cão.
+Não há patrulha aérea nessa cena. Conferir visualmente contornos, proporções,
+direção, contato nas extremidades e a duração da derrota. O ZIP de 13/12
+continua sendo o backup anterior e não inclui estas artes.
+
+Validação em cópia isolada da Unity 6000.5.8f1, Play Mode sem interface.
+CampaignTests, CampaignEnemyTests e CombatTests passaram 21/21 em 26,86 s,
+mais 1/1 de CameraBoundsAndPatrolStayInConfiguredArea na Sandbox em 1,26 s.
+Relatórios locais em JacqGame/Logs/Enemy15.xml e Enemy15Sandbox.xml.
+As verificações cobrem distribuição, movimento, limites, dano, pisão,
+poses derrotadas dos três tipos, pontuação e fluxo de campanha. A primeira
+importação registrou caminhos não encontrados para dois estilos .uss de
+com.unity.2d.tooling na cópia. Os oito PNGs foram importados. Comparação
+com a cópia anterior confirmou cenas, colliders, Rigidbody2D, Animator
+e componentes de comportamento inalterados.
+
+## Raízes e preparo do antídoto na fase 3 (13/12/2026)
+
+Em `PalaceReturn.unity`, as 24 coletas alternam Root01 a Root04 pela posição X,
+seis de cada. Cada raiz rende 100 pontos. Valem apenas os 20 ingredientes
+da fase atual para liberar o preparo. Mantidos os prefabs, eventos, colliders
+e a lógica de consumo. O HUD da fase 3 indica RAÍZES e orienta até a bancada.
+
+A ficha enviada forneceu os seis PNGs de `Assets/Sprites/Art/Phase03Roots/`.
+Recorte com limiar de alfa 160, vizinho mais próximo e importação Sprite Single,
+Point, sem compressão ou mipmaps. Raízes de 64×64 px, escala X do filho visual
+igual à Y e PPU ajustado à área visível para cerca de 0,70 unidade de altura.
+Bancada de 192×104 px e frasco de 64×80 px. O panorama da ficha foi excluído.
+
+Jinshi usa Jinshi_Idle em X=386, antes do checkpoint central, sem collider.
+A até 4 unidades, informa que trouxe as flores. A bancada fica na saída
+(X≈785,65). LevelFlowController recebe as referências jinshi, bench e antidote
+somente nessa cena. Com bancada, o gatilho automático deixa de concluir a fase.
+A até 2,2 unidades, SessionUI informa quantas raízes faltam ou pede E.
+Ao pressionar E em jogo com a meta atingida, a tela existente mostra o frasco
+e informa que Maomao e Jinshi salvaram a pessoa envenenada. O percurso
+automatizado de campanha também envia E na bancada.
+
+As cenas salvas dispensam configuração manual. Recriar a campanha pelo gerador
+pode sobrescrever os ajustes. Conferir em jogo a leitura das mensagens,
+a escala dos recortes, o enquadramento da bancada e o painel de vitória.
+
+Validação em 13/12 na Unity 6000.5.8f1, em cópia isolada, batchmode e nographics.
+A primeira tentativa foi interrompida por falha de licença na sandbox.
+Na segunda cópia, oito arquivos de interface de pacotes do Editor tiveram
+erros de caminho na importação inicial. A primeira rodada concluiu 5/7 testes.
+Ajustado o roteamento do teclado simulado em batchmode numa cópia temporária
+de InputSettings, restaurada após cada teste. Resultado final de CampaignTests
+em Play Mode: 7/7 aprovados, 0 ignorados, 12,35 s. Relatório local em
+`JacqGame/Logs/FinaleCheck02/Repeat.xml`. Cobertura de 19 raízes, E fora
+da bancada, ausência de vitória automática, preparo com 20, frasco, texto,
+NPC, distribuição e pontuação. Sem nova build ou validação visual.
+
+## Flores raras da fase 2 (13/12/2026)
+
+Em `OutsideExploration.unity`, Jinshi coleta os ingredientes do antídoto de
+Maomao. Os 24 coletáveis alternam flores brancas, azuis, roxas e vermelhas
+da esquerda para a direita, seis por cor. Os PNGs `Flower01.png` a `Flower04.png`
+em `JacqGame/Assets/Sprites/Art/Phase02Flowers/` foram recortados da imagem
+fornecida (2172×724), com limiar de alfa 160 e redução por vizinho mais próximo.
+Cada imagem RGBA tem 64×64 px. As áreas visíveis medem respectivamente
+47×60, 54×60, 50×60 e 59×60 px. Sprite Single, Point, sem mipmaps ou compressão,
+56,47059 pixels por unidade e escala uniforme no filho visual mantêm cerca
+de 0,70 unidade de altura visível, como nas ervas da primeira fase.
+
+Somente sprite e escala X do filho visual mudaram em 20 instâncias de prefab
+e quatro objetos locais. Permanecem 100 pontos por ingrediente e meta de 18.
+O HUD compartilhado ainda exibe ERVAS. Regerar a campanha pode perder os ajustes.
+
+Validação estática concluída para dimensões, transparência, ausência de
+fragmentos isolados, GUIDs e seis referências por flor. A reversão em memória
+dos ajustes reproduziu o SHA-256 original da cena. Os outros 303 arquivos
+anteriores em Assets permaneceram idênticos. Sem execução da Unity ou build.
+Após a importação automática, conferir visualmente a escala e a coleta em jogo.
+
+## Ervas medicinais da fase 1 (13/12/2026)
+
+Os quatro PNGs enviados para o projeto foram preservados em
+`JacqGame/Assets/Sprites/Art/Phase01Herbs/Herb01.png` a `Herb04.png`, na ordem
+dos anexos. Sprite Single com transparência, pivô central, filtro bilinear,
+sem mipmaps ou compressão. Os valores de 748, 881, 876 e 898 pixels por unidade
+compensam as margens transparentes para obter cerca de 0,70 unidade de altura
+visível. A escala X do filho Village Visual acompanha Y para evitar distorção.
+
+Em `PalaceInvestigation.unity`, as 24 ervas alternam 01–04 da esquerda para
+a direita, seis de cada. Apenas sprite e escala visual mudaram em 20 instâncias
+de prefab e quatro objetos locais. Permanecem 100 pontos e um item por erva,
+meta de 16, mesmos colliders, consumo e HUD. Prefabs e demais fases preservados.
+A distribuição está salva na cena. Recriar a campanha pelo gerador pode
+substituir essas personalizações.
+
+Validação estática de PNGs, GUIDs e referências concluída. A reversão em memória
+dos ajustes visuais reproduziu o SHA-256 da cena anterior. Sem execução da Unity.
+Após a importação automática, conferir proporções, coleta e HUD em Play Mode.
+
 ## Campanha ampliada para percursos de 2–3 minutos (12/12/2026)
 
 Esta seção substitui os comprimentos e a distribuição das fases nas seções

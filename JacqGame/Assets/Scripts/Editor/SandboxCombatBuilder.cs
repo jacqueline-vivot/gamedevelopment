@@ -97,7 +97,7 @@ namespace JacqGame.EditorTools
             if (enemy.GetComponent<EnemyContact2D>() == null) enemy.AddComponent<EnemyContact2D>();
             if (enemy.GetComponent<PatrolEnemy2D>() != null && enemy.GetComponent<EnemyGroundMovement2D>() == null)
                 enemy.AddComponent<EnemyGroundMovement2D>();
-            enemy.GetComponent<SpriteRenderer>().color = color;
+            if (enemy.TryGetComponent<SpriteRenderer>(out var placeholder)) placeholder.color = color;
         }
 
         private static void CreateHeal(string name, Vector2 position, Sprite square, Transform parent)

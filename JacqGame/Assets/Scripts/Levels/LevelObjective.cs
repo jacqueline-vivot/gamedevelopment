@@ -10,6 +10,7 @@ namespace JacqGame.Levels
     {
         [SerializeField] private LevelDefinition definition;
         private GameSession session;
+        public string Ingredient => definition != null ? definition.Ingredient : "ERVAS";
         public int Required => definition != null ? definition.RequiredItems : 0;
         public int Progress => session == null ? 0 : session.IsLevelCommitted ? Required : Mathf.Min(Required, session.LevelItems);
         public bool IsComplete => Required == 0 || session != null && (session.IsLevelCommitted || session.LevelItems >= Required);

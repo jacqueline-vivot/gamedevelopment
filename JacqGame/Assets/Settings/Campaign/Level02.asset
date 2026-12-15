@@ -12,6 +12,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: a18b99543d7f6e44f84037f3b97f74d4, type: 3}
   m_Name: Level02
   m_EditorClassIdentifier: JacqGame.Runtime::JacqGame.Levels.LevelDefinition
-  title: "Fase 2/3 - Explora\xE7\xE3o fora do pal\xE1cio"
+  title: "Fase 2/3 - Flores do jardim"
+  ingredient: FLORES
   character: {fileID: 11400000, guid: e6edc485fae9a6443ace16247c2b71b6, type: 2}
   requiredItems: 18

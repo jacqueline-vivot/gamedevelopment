@@ -1,0 +1,15 @@
+﻿JacqGame | Windows x64
+Extraia a pasta inteira e abra JacqGame.exe. Mantenha todas as subpastas juntas.
+Clique em Iniciar nova partida. Não é preciso instalar a Unity.
+
+A/D ou setas para andar, Shift para correr, Espaço para pular, W/S para escalar.
+Esc para pausar, ajustar a música e os efeitos ou continuar.
+Pule sobre os inimigos. Lanternas marcam o retorno. Chocolates recuperam vida e frascos recuperam energia.
+
+Maomao — Colete 16 ervas e siga até a saída à direita.
+Jinshi — Colete 18 flores e alcance o portão à direita.
+Maomao — Colete 20 raízes e pressione E perto da bancada para preparar o antídoto.
+
+Personagens inspirados em Diários de uma Apotecária, de Natsu Hyūga.
+Fonte Spectral SemiBold. Licença em Spectral-OFL.txt.
+Trilha original Jardim ao Amanhecer e efeitos sintetizados para o projeto.

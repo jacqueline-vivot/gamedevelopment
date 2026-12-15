@@ -249,6 +249,7 @@ namespace JacqGame.EditorTools
                 inspectedDoor = true; SetKeys(); Record("RIGHT PALACE APPROACH"); EditorApplication.isPaused = true; return;
             }
             if (campaignTarget == null && !flow.CanCompleteLevel) throw new InvalidOperationException("All herbs visited but objective is incomplete.");
+            if (campaignTarget == null && flow.AtBench) { SetKeys(Key.E); return; }
             float delta=targetX-body.position.x;
             if (campaignTarget != null && Mathf.Abs(delta)<0.12f) { SetKeys(); return; }
             float direction=Mathf.Sign(delta);

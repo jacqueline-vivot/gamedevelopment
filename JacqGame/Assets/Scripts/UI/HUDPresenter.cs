@@ -18,12 +18,14 @@ namespace JacqGame.UI
         private Text energyLabel;
         private LevelObjective objective;
         private Text objectiveLabel;
-        public void Bind(GameSession source, Text target, PlayerEnergy resource = null, LevelObjective goal = null, string levelTitle = null)
+        private bool hasBench;
+        public void Bind(GameSession source, Text target, PlayerEnergy resource = null, LevelObjective goal = null, string levelTitle = null, bool useBench = false)
         {
             session = source;
             label = target;
             energy = resource;
             objective = goal;
+            hasBench = useBench;
             // Three separate, anchored cards keep the HUD readable against sky/clouds.
             var lifeCard = Card("Lives", label.transform.parent, new Vector2(0, 1), new Vector2(135, -48), new Vector2(230, 70));
             var scoreCard = Card("Score", label.transform.parent, new Vector2(0.5f, 1), new Vector2(0, -48), new Vector2(370, 70));
@@ -87,8 +89,10 @@ namespace JacqGame.UI
         }
         private void RefreshObjective()
         {
-            objectiveLabel.text = $"ERVAS  {objective.Progress}/{objective.Required}  |  " +
-                (objective.IsComplete ? "Objetivo cumprido: siga para a saída" : "Colete os itens para liberar a saída");
+            string hint = hasBench
+                ? (objective.IsComplete ? "Siga até a bancada de apotecária" : "Colete raízes para o antídoto")
+                : (objective.IsComplete ? "Objetivo cumprido: siga para a saída" : "Colete os ingredientes para liberar a saída");
+            objectiveLabel.text = $"{objective.Ingredient}  {objective.Progress}/{objective.Required}  |  {hint}";
         }
         private static Transform Card(string name, Transform parent, Vector2 anchor, Vector2 position, Vector2 size)
         {

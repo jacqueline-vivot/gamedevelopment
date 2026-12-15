@@ -1,0 +1,2 @@
+# Preserve the Windows build byte for byte on every checkout.
+/00-Build-Windows/** -text

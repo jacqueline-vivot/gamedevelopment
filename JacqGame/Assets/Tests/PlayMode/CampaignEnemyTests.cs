@@ -27,6 +27,8 @@ namespace JacqGame.Tests
             var slow=Spawn("SlowGroundEnemy",new Vector2(-104,0.6f)).GetComponent<Rigidbody2D>();
             var fast=Spawn("FastGroundEnemy",new Vector2(-96,0.6f)).GetComponent<Rigidbody2D>();
             yield return new WaitForSeconds(0.4f);
+            Assert.That(slow.GetComponentInChildren<SpriteRenderer>().sprite.name, Is.EqualTo("BoarWalk"));
+            Assert.That(fast.GetComponentInChildren<SpriteRenderer>().sprite.name, Is.EqualTo("ImperialDogRun"));
             Assert.That(fast.position.x+96, Is.GreaterThan((slow.position.x+104)*2));
             for(int i=0;i<110;i++)
             {
@@ -45,6 +47,8 @@ namespace JacqGame.Tests
                 yield return new WaitForFixedUpdate();Assert.That(body.position.x,Is.InRange(-102.05f,-97.95f));
                 Assert.That(body.position.y,Is.EqualTo(3).Within(0.01f));
             }
+            var art = enemy.GetComponentInChildren<SpriteRenderer>();
+            Assert.That(art.sprite.name, Is.EqualTo("RavenFly"));
             // Defeat through the existing real contact/stomp path.
             var session=new GameObject("Air contact session").AddComponent<GameSession>();session.NewGame();
             var player=Spawn("SandboxPlayer",body.position+Vector2.up*1.2f);
@@ -53,7 +57,12 @@ namespace JacqGame.Tests
             float deadline=Time.time+2;
             while(!enemy.GetComponent<EnemyContact2D>().IsDefeated && Time.time<deadline)yield return new WaitForFixedUpdate();
             Assert.That(enemy.GetComponent<EnemyContact2D>().IsDefeated,Is.True);
+            Assert.That(art.enabled, Is.True);
+            Assert.That(art.sprite.name, Is.EqualTo("RavenDefeated"));
+            Assert.That(enemy.GetComponent<BoxCollider2D>().enabled, Is.False);
             Vector2 stopped=body.position;yield return new WaitForSeconds(0.2f);Assert.That(body.position,Is.EqualTo(stopped));
+            yield return new WaitForSeconds(0.5f);
+            Assert.That(art.enabled, Is.False);
             Object.Destroy(session.gameObject);
         }
         [UnityTest]

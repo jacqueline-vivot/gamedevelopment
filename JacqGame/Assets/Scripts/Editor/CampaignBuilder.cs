@@ -65,14 +65,15 @@ namespace JacqGame.EditorTools
             var jinshi = Character("Jinshi", overrides, JinshiArt + "/Jinshi_Idle.png");
             // Opening a scene may unload assets; persist definitions before changing scenes.
             AssetDatabase.SaveAssets();
-            CreateEnemy("SlowGroundEnemy", 1.2f, 4, false, new Color(0.63f,0.40f,0.80f));
-            CreateEnemy("FastGroundEnemy", 3.2f, 5, false, new Color(0.95f,0.43f,0.30f));
-            CreateEnemy("AirPatrolEnemy", 2.0f, 4, true, new Color(0.30f,0.70f,0.86f));
-            string[] titles = { "Fase 1/3 - Investigação no palácio", "Fase 2/3 - Exploração fora do palácio", "Fase 3/3 - Retorno ao palácio" };
+            CreateEnemy("SlowGroundEnemy", 1.2f, 4, false, "BoarIdle", "BoarWalk", "BoarDefeated");
+            CreateEnemy("FastGroundEnemy", 3.2f, 5, false, "ImperialDogIdle", "ImperialDogRun", "ImperialDogDefeated");
+            CreateEnemy("AirPatrolEnemy", 2.0f, 4, true, "RavenFly", "RavenFly", "RavenDefeated");
+            string[] titles = { "Fase 1/3 - Ervas do palácio", "Fase 2/3 - Flores do jardim", "Fase 3/3 - Retorno ao palácio" };
             for (int i = 0; i < Scenes.Length; i++)
             {
                 var settings = Asset<LevelDefinition>(Data + "/Level0" + (i+1) + ".asset");
                 Set(settings, "title", titles[i]);
+                Set(settings, "ingredient", new[] { "ERVAS", "FLORES", "RAÍZES" }[i]);
                 Set(settings, "character", AssetDatabase.LoadAssetAtPath<CharacterDefinition>(Data + (i == 1 ? "/Jinshi.asset" : "/Maomao.asset")));
                 Set(settings, "requiredItems", i + 3);
                 AssetDatabase.SaveAssets();
@@ -161,7 +162,7 @@ namespace JacqGame.EditorTools
             var instance = (GameObject)PrefabUtility.InstantiatePrefab(AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Prefabs/" + prefab + ".prefab"));
             instance.transform.SetParent(parent, true); instance.transform.position = position;
         }
-        private static void CreateEnemy(string name, float speed, float distance, bool air, Color color)
+        private static void CreateEnemy(string name, float speed, float distance, bool air, string idle, string moving, string defeated)
         {
             var root = PrefabUtility.LoadPrefabContents("Assets/Prefabs/SandboxEnemy.prefab");
             try
@@ -179,7 +180,14 @@ namespace JacqGame.EditorTools
                     var patrol = root.GetComponent<PatrolEnemy2D>(); Set(patrol,"speed",speed); Set(patrol,"useSpawnRelativeRange",true); Set(patrol,"patrolDistance",distance);
                 }
                 Set(root.GetComponent<EnemyContact2D>(), "contactDamage", 1);
-                root.GetComponent<SpriteRenderer>().color = color;
+                var visual = root.GetComponentInChildren<EnemyVisual2D>();
+                Sprite Pose(string pose) => AssetDatabase.LoadAssetAtPath<Sprite>("Assets/Sprites/Art/Enemies/" + pose + ".png");
+                visual.GetComponent<SpriteRenderer>().sprite = Pose(idle);
+                visual.transform.localPosition = air ? Vector3.zero : Vector3.down * 0.5f;
+                var scale = root.transform.localScale;
+                visual.transform.localScale = new Vector3(1f / scale.x, 1f / scale.y, 1f);
+                Set(visual, "moving", Pose(moving));
+                Set(visual, "defeated", Pose(defeated));
                 PrefabUtility.SaveAsPrefabAsset(root, "Assets/Prefabs/" + name + ".prefab");
             }
             finally { PrefabUtility.UnloadPrefabContents(root); }

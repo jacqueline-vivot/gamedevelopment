@@ -4,46 +4,53 @@
 Desenvolver um jogo de plataforma 2D original na Unity.
 
 ## Mecânicas
-- [ ] Andar
-- [ ] Correr
-- [ ] Pular
-- [ ] Escalar
-- [ ] Animações de movimento
+- [x] Andar
+- [x] Correr
+- [x] Pular
+- [x] Escalar
+- [x] Animações de movimento por troca de pose (sem ciclo exclusivo de escalada)
 
 ## Design de níveis
-- [ ] Entre 3 e 5 fases
-- [ ] Progressão de dificuldade
-- [ ] Obstáculos
-- [ ] Coletáveis
-- [ ] Desafios utilizando as habilidades do jogador
+- [x] Entre 3 e 5 fases
+- [x] Progressão de dificuldade
+- [x] Obstáculos
+- [x] Coletáveis
+- [x] Desafios utilizando as habilidades do jogador
 
 ## Interface e interatividade
-- [ ] HUD
-- [ ] Sistema de vidas
-- [ ] Sistema de pontuação
-- [ ] Contagem de itens
-- [ ] Feedback visual e sonoro
+- [x] HUD
+- [x] Sistema de vidas
+- [x] Sistema de pontuação
+- [x] Contagem de itens
+- [x] Feedback visual e sonoro
 
 ## Arte
-- [ ] Sprites e cenários
-- [ ] Animações do personagem
-- [ ] Animações dos inimigos
-- [ ] Créditos dos assets externos
+- [x] Sprites e cenários
+- [x] Animações do personagem
+- [x] Animações dos inimigos
+- [x] Créditos e origens registradas em ART_SOURCES.md conforme dados disponíveis
 
 ## Áudio
-- [ ] Trilha sonora
-- [ ] Efeito de pulo
-- [ ] Efeito de dano
-- [ ] Efeito de coleta
+- [x] Trilha sonora
+- [x] Efeito de pulo
+- [x] Efeito de dano
+- [x] Efeito de coleta
 
 ## Entregáveis
 - [ ] Relatório teórico em PDF (2 pontos)
-- [ ] Jogo executável compactado (parte prática)
+- [x] Jogo executável compactado (parte prática)
 - [ ] Código-fonte no GitHub (parte prática)
 - [ ] Assets no GitHub (parte prática)
 - [ ] Prints das fases (parte prática)
-- [ ] README com descrição e instruções (parte prática)
+- [x] README com descrição e instruções (parte prática)
 - [ ] Vídeo pitch de até 4 minutos (2 pontos)
+
+## Situação em 15/12/2026
+
+Os itens de implementação indicam recursos presentes. A conferência audiovisual
+em Windows continua manual. A publicação no GitHub permanece pendente.
+Jacqueline prepara o relatório, as capturas das fases e o vídeo. Esses materiais
+não foram verificados nesta etapa.
 
 ## Pontuação
 - Parte teórica: 2 pontos.
